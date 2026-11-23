@@ -17,13 +17,13 @@ public final class ConfigScreen extends Screen {
     private int category;
     private int followingInfoY = -1;
     private boolean showMining, showInteraction, merged, outline, xray, diagonal, followMain;
-    private boolean particles, hud, sounds, sheep, customPipeline;
+    private boolean particles, hud, sounds, sheep, customPipeline, requireShiftForShapeScroll;
     private double opacity, particleDensity, soundVolume;
     private int maxBlocks, maxDepth, sheepRange, refreshTicks;
     private int mineR, mineG, mineB, mineA, interR, interG, interB, interA, sheepR0, sheepG0, sheepB0, sheepA0;
 
     public ConfigScreen(Screen parent) {
-        super(Component.translatable("screen.onekeyminer_chainable_visuals.title"));
+        super(Component.translatable("screen.onekeyminer_addons.title"));
         this.parent = parent;
         showMining = Config.SHOW_MINING.get();
         showInteraction = Config.SHOW_INTERACTION.get();
@@ -44,6 +44,7 @@ public final class ConfigScreen extends Screen {
         sheepRange = Config.SHEEP_RANGE.get();
         refreshTicks = Config.REFRESH_TICKS.get();
         customPipeline = Config.CUSTOM_RENDER_PIPELINE.get();
+        requireShiftForShapeScroll = Config.REQUIRE_SHIFT_FOR_SHAPE_SCROLL.get();
         int mc0 = Config.COLOR_MINING.get();
         mineA = (mc0 >>> 24) & 0xFF; mineR = (mc0 >> 16) & 0xFF; mineG = (mc0 >> 8) & 0xFF; mineB = mc0 & 0xFF;
         int ic = Config.COLOR_INTERACTION.get();
@@ -55,13 +56,13 @@ public final class ConfigScreen extends Screen {
     @Override
     protected void init() {
         int center = width / 2;
-        addRenderableWidget(Button.builder(Component.translatable("screen.onekeyminer_chainable_visuals.tab.highlight"), b -> select(0))
+        addRenderableWidget(Button.builder(Component.translatable("screen.onekeyminer_addons.tab.highlight"), b -> select(0))
                 .bounds(center - 155, 30, 76, 20).build());
-        addRenderableWidget(Button.builder(Component.translatable("screen.onekeyminer_chainable_visuals.tab.colors"), b -> select(1))
+        addRenderableWidget(Button.builder(Component.translatable("screen.onekeyminer_addons.tab.colors"), b -> select(1))
                 .bounds(center - 77, 30, 76, 20).build());
-        addRenderableWidget(Button.builder(Component.translatable("screen.onekeyminer_chainable_visuals.tab.lines"), b -> select(2))
+        addRenderableWidget(Button.builder(Component.translatable("screen.onekeyminer_addons.tab.lines"), b -> select(2))
                 .bounds(center + 1, 30, 76, 20).build());
-        addRenderableWidget(Button.builder(Component.translatable("screen.onekeyminer_chainable_visuals.tab.hud"), b -> select(3))
+        addRenderableWidget(Button.builder(Component.translatable("screen.onekeyminer_addons.tab.hud"), b -> select(3))
                 .bounds(center + 79, 30, 76, 20).build());
 
         // r18: the Highlight page needs title + tabs + six control rows + up to two live-hint
@@ -77,26 +78,26 @@ public final class ConfigScreen extends Screen {
         int y = startY;
         switch (category) {
             case 0 -> {
-                toggle(center - 155, y, "screen.onekeyminer_chainable_visuals.option.mining", () -> showMining, v -> showMining = v);
-                toggle(center + 5, y, "screen.onekeyminer_chainable_visuals.option.interaction", () -> showInteraction, v -> showInteraction = v);
+                toggle(center - 155, y, "screen.onekeyminer_addons.option.mining", () -> showMining, v -> showMining = v);
+                toggle(center + 5, y, "screen.onekeyminer_addons.option.interaction", () -> showInteraction, v -> showInteraction = v);
                 y += rowStep;
-                toggle(center - 155, y, "screen.onekeyminer_chainable_visuals.option.merged", () -> merged, v -> merged = v);
-                toggle(center + 5, y, "screen.onekeyminer_chainable_visuals.option.xray", () -> xray, v -> xray = v);
+                toggle(center - 155, y, "screen.onekeyminer_addons.option.merged", () -> merged, v -> merged = v);
+                toggle(center + 5, y, "screen.onekeyminer_addons.option.xray", () -> xray, v -> xray = v);
                 y += rowStep;
-                toggle(center - 155, y, "screen.onekeyminer_chainable_visuals.option.outline", () -> outline, v -> outline = v);
-                toggle(center + 5, y, "screen.onekeyminer_chainable_visuals.option.diagonal", () -> diagonal, v -> diagonal = v);
+                toggle(center - 155, y, "screen.onekeyminer_addons.option.outline", () -> outline, v -> outline = v);
+                toggle(center + 5, y, "screen.onekeyminer_addons.option.diagonal", () -> diagonal, v -> diagonal = v);
                 y += rowStep;
-                toggle(center - 155, y, "screen.onekeyminer_chainable_visuals.option.follow_main", () -> followMain, v -> followMain = v);
-                slider(center + 5, y, 145, "screen.onekeyminer_chainable_visuals.option.opacity", opacity, 0.0, 1.0, v -> opacity = v, 2);
+                toggle(center - 155, y, "screen.onekeyminer_addons.option.follow_main", () -> followMain, v -> followMain = v);
+                slider(center + 5, y, 145, "screen.onekeyminer_addons.option.opacity", opacity, 0.0, 1.0, v -> opacity = v, 2);
                 y += rowStep;
-                steppedSlider(center - 150, y, 145, "screen.onekeyminer_chainable_visuals.option.max_blocks",
+                steppedSlider(center - 150, y, 145, "screen.onekeyminer_addons.option.max_blocks",
                         BLOCK_LIMIT_STEPS, maxBlocks, v -> maxBlocks = v);
-                slider(center + 5, y, 145, "screen.onekeyminer_chainable_visuals.option.max_depth", maxDepth, 1, 64, v -> maxDepth = (int) Math.round(v), 0);
+                slider(center + 5, y, 145, "screen.onekeyminer_addons.option.max_depth", maxDepth, 1, 64, v -> maxDepth = (int) Math.round(v), 0);
                 y += rowStep;
-                toggle(center - 155, y, "screen.onekeyminer_chainable_visuals.option.custom_pipeline", () -> customPipeline, v -> customPipeline = v);
+                toggle(center - 155, y, "screen.onekeyminer_addons.option.custom_pipeline", () -> customPipeline, v -> customPipeline = v);
                 // Local-scan cadence had no UI entry at all (audit P3: only editable in the
                 // TOML). This right-hand slot is the last free row on the page.
-                slider(center + 5, y, 145, "screen.onekeyminer_chainable_visuals.option.refresh_ticks",
+                slider(center + 5, y, 145, "screen.onekeyminer_addons.option.refresh_ticks",
                         refreshTicks, 1, 20, v -> refreshTicks = (int) Math.round(v), 0);
                 followingInfoY = y + 26;
             }
@@ -115,19 +116,21 @@ public final class ConfigScreen extends Screen {
                                 v -> sheepR0 = v, v -> sheepG0 = v, v -> sheepB0 = v, v -> sheepA0 = v));
             }
             case 2 -> {
-                toggle(center - 155, y, "screen.onekeyminer_chainable_visuals.option.particles", () -> particles, v -> particles = v);
+                toggle(center - 155, y, "screen.onekeyminer_addons.option.particles", () -> particles, v -> particles = v);
                 y += 34;
-                slider(center - 150, y, 300, "screen.onekeyminer_chainable_visuals.option.particle_density", particleDensity, 0.1, 1.0, v -> particleDensity = v, 2);
+                slider(center - 150, y, 300, "screen.onekeyminer_addons.option.particle_density", particleDensity, 0.1, 1.0, v -> particleDensity = v, 2);
             }
             default -> {
-                toggle(center - 155, y, "screen.onekeyminer_chainable_visuals.option.hud", () -> hud, v -> hud = v);
-                toggle(center + 5, y, "screen.onekeyminer_chainable_visuals.option.sounds", () -> sounds, v -> sounds = v);
+                toggle(center - 155, y, "screen.onekeyminer_addons.option.hud", () -> hud, v -> hud = v);
+                toggle(center + 5, y, "screen.onekeyminer_addons.option.sounds", () -> sounds, v -> sounds = v);
                 y += 31;
-                slider(center - 150, y, 300, "screen.onekeyminer_chainable_visuals.option.sound_volume", soundVolume, 0.0, 1.0, v -> soundVolume = v, 2);
+                slider(center - 150, y, 300, "screen.onekeyminer_addons.option.sound_volume", soundVolume, 0.0, 1.0, v -> soundVolume = v, 2);
                 y += 31;
-                toggle(center - 155, y, "screen.onekeyminer_chainable_visuals.option.sheep", () -> sheep, v -> sheep = v);
+                toggle(center - 155, y, "screen.onekeyminer_addons.option.sheep", () -> sheep, v -> sheep = v);
+                toggle(center + 5, y, "screen.onekeyminer_addons.option.shape_scroll_shift",
+                        () -> requireShiftForShapeScroll, v -> requireShiftForShapeScroll = v);
                 y += 27;
-                slider(center - 150, y, 300, "screen.onekeyminer_chainable_visuals.option.sheep_range", sheepRange, 4, 64, v -> sheepRange = (int) Math.round(v), 0);
+                slider(center - 150, y, 300, "screen.onekeyminer_addons.option.sheep_range", sheepRange, 4, 64, v -> sheepRange = (int) Math.round(v), 0);
             }
         }
 
@@ -229,6 +232,7 @@ public final class ConfigScreen extends Screen {
         Config.PLAY_CHAIN_SOUNDS.set(sounds);
         Config.SOUND_VOLUME.set(soundVolume);
         Config.SHOW_SHEEP.set(sheep);
+        Config.REQUIRE_SHIFT_FOR_SHAPE_SCROLL.set(requireShiftForShapeScroll);
         Config.SHEEP_RANGE.set(sheepRange);
         Config.REFRESH_TICKS.set(refreshTicks);
         Config.CUSTOM_RENDER_PIPELINE.set(customPipeline);
@@ -255,17 +259,17 @@ public final class ConfigScreen extends Screen {
         Component subtitle;
         if (category == 0) {
             subtitle = Component.translatable(ChainPositionBridge.isMainModPresent()
-                    ? "screen.onekeyminer_chainable_visuals.subtitle.main_found"
-                    : "screen.onekeyminer_chainable_visuals.subtitle.standalone");
+                    ? "screen.onekeyminer_addons.subtitle.main_found"
+                    : "screen.onekeyminer_addons.subtitle.standalone");
         } else if (category == 1) {
-            subtitle = Component.translatable("screen.onekeyminer_chainable_visuals.subtitle.colors");
+            subtitle = Component.translatable("screen.onekeyminer_addons.subtitle.colors");
         } else {
-            subtitle = Component.translatable("screen.onekeyminer_chainable_visuals.subtitle");
+            subtitle = Component.translatable("screen.onekeyminer_addons.subtitle");
         }
         if (category == 1) {
             int center = width / 2;
-            String[] groups = {"screen.onekeyminer_chainable_visuals.color_group.mining",
-                    "screen.onekeyminer_chainable_visuals.color_group.interaction", "screen.onekeyminer_chainable_visuals.color_group.sheep"};
+            String[] groups = {"screen.onekeyminer_addons.color_group.mining",
+                    "screen.onekeyminer_addons.color_group.interaction", "screen.onekeyminer_addons.color_group.sheep"};
             int[] swatches = {(mineA << 24) | (mineR << 16) | (mineG << 8) | mineB,
                     (interA << 24) | (interR << 16) | (interG << 8) | interB,
                     (sheepA0 << 24) | (sheepR0 << 16) | (sheepG0 << 8) | sheepB0};
@@ -292,13 +296,13 @@ public final class ConfigScreen extends Screen {
             if (followMain) {
                 ChainPositionBridge.MainPolicy policy = ChainPositionBridge.policy();
                 if (policy != null) {
-                    Component values = Component.translatable("screen.onekeyminer_chainable_visuals.option.following_values",
+                    Component values = Component.translatable("screen.onekeyminer_addons.option.following_values",
                             policy.maxBlocks(), policy.maxDistance(),
                             Component.translatable(policy.allowDiagonal()
-                                    ? "screen.onekeyminer_chainable_visuals.on" : "screen.onekeyminer_chainable_visuals.off"))
+                                    ? "screen.onekeyminer_addons.on" : "screen.onekeyminer_addons.off"))
                             .append(Component.literal(" · ").append(Component.translatable(policy.fromServer()
-                                    ? "screen.onekeyminer_chainable_visuals.source_server"
-                                    : "screen.onekeyminer_chainable_visuals.source_local")));
+                                    ? "screen.onekeyminer_addons.source_server"
+                                    : "screen.onekeyminer_addons.source_local")));
                     graphics.drawString(font, values, center - 155, yCur, 0xB7E4A0);
                     valuesDrawn = true;
                     hintBottom = yCur + 10;
@@ -309,13 +313,13 @@ public final class ConfigScreen extends Screen {
                 // Compat mode falls back to vanilla RenderType.lines(), which always depth-tests -
                 // "through walls" genuinely cannot work there, so stop it failing silently.
                 if (yCur + 10 > height - 34) yCur = height - 44;
-                graphics.drawString(font, Component.translatable("screen.onekeyminer_chainable_visuals.xray_needs_pipeline"),
+                graphics.drawString(font, Component.translatable("screen.onekeyminer_addons.xray_needs_pipeline"),
                         center - 155, yCur, 0xFFB86E);
                 hintBottom = yCur + 10;
             }
         }
         if (category == 2) {
-            graphics.drawCenteredString(font, Component.translatable("screen.onekeyminer_chainable_visuals.lines_hint"),
+            graphics.drawCenteredString(font, Component.translatable("screen.onekeyminer_addons.lines_hint"),
                     width / 2, Math.min(128, height - 64), 0xA0A0A0);
         }
         if (hintBottom + 3 <= height - 55) {

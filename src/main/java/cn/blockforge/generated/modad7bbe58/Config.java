@@ -33,6 +33,7 @@ public final class Config {
     public static final ForgeConfigSpec.IntValue COLOR_SHEEP;
     public static final ForgeConfigSpec.BooleanValue CUSTOM_RENDER_PIPELINE;
     public static final ForgeConfigSpec.IntValue REFRESH_TICKS;
+    public static final ForgeConfigSpec.BooleanValue REQUIRE_SHIFT_FOR_SHAPE_SCROLL;
     public static final ForgeConfigSpec.IntValue DEFAULTS_REVISION;
     public static final ForgeConfigSpec SPEC;
 
@@ -84,6 +85,11 @@ public final class Config {
                 .defineInRange("colorInteraction", DEFAULT_COLOR_INTERACTION, Integer.MIN_VALUE, Integer.MAX_VALUE);
         COLOR_SHEEP = BUILDER.comment("ARGB tint of the shearable-sheep highlight (default: soft white lilac).")
                 .defineInRange("colorSheep", DEFAULT_COLOR_SHEEP, Integer.MIN_VALUE, Integer.MAX_VALUE);
+        BUILDER.pop();
+
+        BUILDER.push("controls");
+        REQUIRE_SHIFT_FOR_SHAPE_SCROLL = BUILDER.comment("Require Shift in addition to the OneKeyMiner key when scrolling to cycle chain shapes.")
+                .define("requireShiftForShapeScroll", false);
         BUILDER.pop();
 
         BUILDER.push("advanced");

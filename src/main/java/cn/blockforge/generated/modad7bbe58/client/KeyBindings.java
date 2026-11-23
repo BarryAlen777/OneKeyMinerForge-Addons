@@ -1,11 +1,14 @@
 package cn.blockforge.generated.modad7bbe58.client;
 
 import cn.blockforge.generated.modad7bbe58.GeneratedMod;
+import cn.blockforge.generated.modad7bbe58.UndoNetwork;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
+import net.minecraftforge.client.settings.KeyConflictContext;
+import net.minecraftforge.client.settings.KeyModifier;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import org.lwjgl.glfw.GLFW;
@@ -17,14 +20,18 @@ public final class KeyBindings {
     // The mapping id also changed ("..._v2"): Minecraft pins saved keybinds by id, so an old
     // options.txt that stored Shift for the previous id cannot pin the new default.
     public static final KeyMapping SHOW_INTERACTION_KEY = new KeyMapping(
-            "key.onekeyminer_chainable_visuals.show_interaction_v2", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_V,
-            "key.categories.onekeyminer_chainable_visuals");
+            "key.onekeyminer_addons.show_interaction_v2", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_V,
+            "key.categories.onekeyminer_addons");
     // The mapping id is "open_settings", not "open_config": Minecraft persists keybinds by
     // their id, so an old options.txt that stored O for the previous id would pin the new
     // default key and never pick it up. A fresh id starts clean with the N default.
     public static final KeyMapping OPEN_CONFIG_KEY = new KeyMapping(
-            "key.onekeyminer_chainable_visuals.open_settings", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_N,
-            "key.categories.onekeyminer_chainable_visuals");
+            "key.onekeyminer_addons.open_settings", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_N,
+            "key.categories.onekeyminer_addons");
+
+    static final KeyMapping UNDO_KEY = new KeyMapping(
+            UndoNetwork.UNDO_KEY_ID, KeyConflictContext.IN_GAME, KeyModifier.CONTROL, InputConstants.Type.KEYSYM,
+            GLFW.GLFW_KEY_Z, "key.categories.onekeyminer_addons");
 
     private static KeyMapping[] inspectedMappings;
     private static KeyMapping chainKey;
@@ -56,5 +63,6 @@ public final class KeyBindings {
     public static void register(RegisterKeyMappingsEvent event) {
         event.register(SHOW_INTERACTION_KEY);
         event.register(OPEN_CONFIG_KEY);
+        event.register(UNDO_KEY);
     }
 }

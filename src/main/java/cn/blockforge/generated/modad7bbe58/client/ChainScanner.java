@@ -22,7 +22,8 @@ public final class ChainScanner {
     private static final int MAX_SCAN_DEPTH = 256;
     private static final String AMORPHOUS = "onekeyminer.shape.amorphous";
     private static final AnchorGate GATE = new AnchorGate();
-    private static final long[] DISPLAY_KEYS = new long[HARD_CAP + 1];
+    private static final long[] DISPLAY_KEYS = new long[HARD_CAP];
+    private static final LongSet DISPLAY_SEEN = new LongSet();
 
     private static ClientLevel previewLevel;
     private static BlockPos sampledTarget;
@@ -33,7 +34,6 @@ public final class ChainScanner {
     private static boolean interactionMode;
     private static boolean mainModDriven;
     private static String shapeKey;
-    private static int mainModRawCount;
     private static BlockState originState;
 
     private static final long[] SCAN_QUEUE = new long[HARD_CAP + 32];
@@ -125,18 +125,21 @@ public final class ChainScanner {
         List<BlockPos> display = new ArrayList<>(capped + 1);
         // Legacy OneKeyMiner lists omit the origin; newer snapshots may already include it.
         display.add(aim);
+        DISPLAY_SEEN.reset(capped + 1);
+        DISPLAY_SEEN.add(packed(aim));
         int covered = 0;
         for (int i = 0; i < capped; i++) {
             BlockPos pos = live.get(i);
-            if (pos == null || pos.equals(aim)) continue;
+            if (pos == null) continue;
+            long key = packed(pos);
+            if (!DISPLAY_SEEN.addIfAbsent(key)) continue;
             display.add(pos.immutable());
-            DISPLAY_KEYS[covered++] = packed(pos);
+            DISPLAY_KEYS[covered++] = key;
         }
         GATE.anchor(packed(aim), AMORPHOUS.equals(shape) ? AnchorGate.ANY_ORIENTATION : sampledOrientation,
                 DISPLAY_KEYS, covered);
         center = aim;
         originState = state;
-        mainModRawCount = capped;
         shapeKey = shape;
         List<BlockPos> frozen = Collections.unmodifiableList(display);
         if (!positions.equals(frozen)) positions = frozen;
@@ -215,7 +218,6 @@ public final class ChainScanner {
         positions = List.of();
         center = null;
         originState = null;
-        mainModRawCount = 0;
         shapeKey = null;
     }
 
@@ -231,5 +233,5 @@ public final class ChainScanner {
     static boolean interactionMode() { return interactionMode; }
     static boolean mainModDriven() { return mainModDriven; }
     static String shapeKey() { return shapeKey; }
-    static int chainedBlocks() { return mainModDriven ? mainModRawCount : Math.max(0, positions.size() - 1); }
+    static int chainedBlocks() { return Math.max(0, positions.size() - 1); }
 }

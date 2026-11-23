@@ -34,7 +34,7 @@ public final class ClientSetup {
         // failure mode the review called out (audit report issue 8); the log line alone was
         // invisible in-game, so notifyOnce() repeats it in chat when the world loads.
         if (!bridge && ModList.get().isLoaded("onekeyminer")) {
-            GeneratedMod.LOGGER.warn("[连锁可视化续作] 检测到 OneKeyMiner，但未能接入其连锁预览 API"
+            GeneratedMod.LOGGER.warn("[一键连锁附加] 检测到 OneKeyMiner，但未能接入其连锁预览 API"
                     + "（该 API 需要主模组 1.6.8 或更新版本）。当前高亮为本地预判，范围可能与真实连锁不一致，建议升级主模组。");
         }
     }
@@ -49,7 +49,7 @@ public final class ClientSetup {
         startupNoticeShown = true;
         if (!ChainPositionBridge.previewApiAttached() && ModList.get().isLoaded("onekeyminer")) {
             mc.player.sendSystemMessage(
-                    Component.translatable("msg.onekeyminer_chainable_visuals.main_mod_outdated"));
+                    Component.translatable("msg.onekeyminer_addons.main_mod_outdated"));
         }
     }
 

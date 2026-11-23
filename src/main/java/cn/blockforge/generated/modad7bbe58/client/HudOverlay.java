@@ -47,12 +47,12 @@ public final class HudOverlay {
         Component text;
         if (!key.equals(cachedKey)) {
             if (shapeKey != null) {
-                text = Component.translatable("hud.onekeyminer_chainable_visuals.chain_count_shape",
+                text = Component.translatable("hud.onekeyminer_addons.chain_count_shape",
                         count, Component.translatable(shapeKey));
             } else if (estimated) {
-                text = Component.translatable("hud.onekeyminer_chainable_visuals.chain_count_estimate", count);
+                text = Component.translatable("hud.onekeyminer_addons.chain_count_estimate", count);
             } else {
-                text = Component.translatable("hud.onekeyminer_chainable_visuals.chain_count", count);
+                text = Component.translatable("hud.onekeyminer_addons.chain_count", count);
             }
             cachedKey = key;
             cachedText = text;

@@ -132,8 +132,9 @@ final class ChainPositionBridge {
                 } catch (NoSuchMethodException ignored2) {
                     // Older policy record without the server flag; treat as local.
                 }
-            } catch (ReflectiveOperationException ignored2) {
-                // Fallback: raw local config fields.
+            } catch (ReflectiveOperationException | LinkageError ignored2) {
+                // A partially compatible API must not take precedence over the local fields.
+                resolve = null;
                 try {
                     fMaxBlocks = minerConfigClass.getField("maxBlocks");
                     fMaxDistance = minerConfigClass.getField("maxDistance");
@@ -223,12 +224,12 @@ final class ChainPositionBridge {
                 net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
                 brokenLevel = mc.level;
                 cn.blockforge.generated.modad7bbe58.GeneratedMod.LOGGER.warn(
-                        "[连锁可视化续作] 连续读取主模组连锁预览失败超过 2 秒，本次进入的世界改用本地预判（换世界后自动重试）。", t);
+                        "[一键连锁附加] 连续读取主模组连锁预览失败超过 2 秒，本次进入的世界改用本地预判（换世界后自动重试）。", t);
                 if (mc.player != null) {
                     // Chat line, not action bar: the demotion happens once per world and the
                     // player may be mid-mining when it fires (r15 audit report issue 2).
                     mc.player.sendSystemMessage(net.minecraft.network.chat.Component
-                            .translatable("msg.onekeyminer_chainable_visuals.bridge_degraded"));
+                            .translatable("msg.onekeyminer_addons.bridge_degraded"));
                 }
             }
             return null;

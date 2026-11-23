@@ -47,11 +47,13 @@ public final class ClientVisualEvents {
         drainAutoMergeNotice(mc);
         ChainScanner.tick(mc);
         SoundFeedback.tick(mc);
+        // Drain even when a pause screen is open so a queued press cannot open settings later.
+        boolean openConfig = false;
+        while (KeyBindings.OPEN_CONFIG_KEY.consumeClick()) openConfig = true;
         if (mc.player == null || mc.level == null || mc.isPaused()) return;
-        // consumeClick() deliberately runs first so a press inside any GUI is swallowed here
-        // rather than queued and popping the settings screen open the moment the GUI closes.
-        if (KeyBindings.OPEN_CONFIG_KEY.consumeClick() && mc.screen == null) {
+        if (openConfig && mc.screen == null) {
             mc.setScreen(new ConfigScreen(null));
+            return;
         }
         if (++particleTick >= 3) {
             particleTick = 0;
@@ -77,7 +79,7 @@ public final class ClientVisualEvents {
             // A cosmetic preview overlay must never take the whole game down.
             renderFaulty = true;
             faultLevel = Minecraft.getInstance().level;
-            GeneratedMod.LOGGER.error("[连锁可视化续作] 高亮渲染出错，已暂停高亮绘制"
+            GeneratedMod.LOGGER.error("[一键连锁附加] 高亮渲染出错，已暂停高亮绘制"
                     + "（重进世界或改设置后自动恢复；不影响连锁功能本身）。", t);
         }
     }
@@ -127,8 +129,8 @@ public final class ClientVisualEvents {
         if (mc.player == null || mc.level == null || mc.isPaused()) return;
         autoMergeNoticeShown = true;
         mc.player.sendSystemMessage(
-                Component.translatable("msg.onekeyminer_chainable_visuals.auto_merged", PER_BLOCK_MERGE_LIMIT));
-        GeneratedMod.LOGGER.info("[连锁可视化续作] 预览方块超过 {} 个，已临时改用统一外轮廓显示（性能保护）。",
+                Component.translatable("msg.onekeyminer_addons.auto_merged", PER_BLOCK_MERGE_LIMIT));
+        GeneratedMod.LOGGER.info("[一键连锁附加] 预览方块超过 {} 个，已临时改用统一外轮廓显示（性能保护）。",
                 PER_BLOCK_MERGE_LIMIT);
     }
 
@@ -163,13 +165,13 @@ public final class ClientVisualEvents {
             Config.DEFAULTS_REVISION.set(2);
             GeneratedMod.CLIENT_CONFIG.save();
             defaultsMigrated = true;
-            GeneratedMod.LOGGER.info("[连锁可视化续作] 已把升级玩家旧的显示默认值迁移为 FTB 风格（白色实轮廓、默认关闭粒子与音效）。"
+            GeneratedMod.LOGGER.info("[一键连锁附加] 已把升级玩家旧的显示默认值迁移为 FTB 风格（白色实轮廓、默认关闭粒子与音效）。"
                     + "想改回去随时按 N 进设置调整。");
         } catch (Throwable t) {
             // A real attempt failed (config present but read/save errored). Latch so we do not
             // loop every tick; the in-session FTB-style display still holds.
             defaultsMigrated = true;
-            GeneratedMod.LOGGER.warn("[连锁可视化续作] 默认值迁移未完成（可能配置文件只读），"
+            GeneratedMod.LOGGER.warn("[一键连锁附加] 默认值迁移未完成（可能配置文件只读），"
                     + "本局游戏内已按 FTB 风格显示，不影响连锁功能本身。", t);
         }
     }
@@ -204,7 +206,6 @@ public final class ClientVisualEvents {
         boolean drawGroup = positions.size() >= 2;
         boolean autoMerged = drawGroup && !Config.MERGED_OUTLINE.get()
                 && positions.size() > PER_BLOCK_MERGE_LIMIT;
-        if (autoMerged) autoMergeNoticePending = true;
         boolean merged = Config.MERGED_OUTLINE.get() || autoMerged;
 
         PoseStack poseStack = event.getPoseStack();
@@ -216,6 +217,8 @@ public final class ClientVisualEvents {
         float g = ((argb >> 8) & 0xFF) / 255.0F;
         float b = (argb & 0xFF) / 255.0F;
         float alpha = Config.LINE_ALPHA.get().floatValue() * ((argb >>> 24) & 0xFF) / 255.0F;
+        if (alpha <= 0.0F) return;
+        if (autoMerged) autoMergeNoticePending = true;
         if (drawGroup) {
             if (merged) {
                 renderMerged(poseStack, buffers, camera, positions, r, g, b, alpha, xray);
@@ -276,7 +279,7 @@ public final class ClientVisualEvents {
                 // silhouette far too dense to read through walls anyway, so it is skipped.
                 try {
                     VertexConsumer ghost = buffers.getBuffer(PreviewRenderTypes.XRAY_LINES);
-                    emitEdges(matrix, ghost, outline.core(), 0.0F, outline, r, g, b, 0.12F);
+                    emitEdges(matrix, ghost, outline.core(), 0.0F, outline, r, g, b, alpha * 0.12F);
                 } finally {
                     buffers.endBatch(PreviewRenderTypes.XRAY_LINES);
                 }
@@ -497,7 +500,8 @@ public final class ClientVisualEvents {
         int emitted = 0;
         double density = Config.PARTICLE_ALPHA.get();
         for (BlockPos pos : positions) {
-            if (pos.equals(origin) || emitted >= PARTICLES_PER_BATCH) continue;
+            if (emitted >= PARTICLES_PER_BATCH) break;
+            if (pos.equals(origin)) continue;
             double dx = pos.getX() - origin.getX();
             double dy = pos.getY() - origin.getY();
             double dz = pos.getZ() - origin.getZ();
