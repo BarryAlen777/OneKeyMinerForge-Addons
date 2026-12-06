@@ -1,37 +1,33 @@
-plugins { id 'java'; id 'net.minecraftforge.gradle' version '[6.0,6.2)' }
-version = '2.0.0-r39'
-group = 'cn.blockforge.generated.modad7bbe58'
-base { archivesName = 'OneKeyMiner(Neo)Forge-Addons' }
-java.toolchain.languageVersion = JavaLanguageVersion.of(17)
-minecraft { mappings channel: 'official', version: '1.20.1' }
-dependencies { minecraft 'net.minecraftforge:forge:1.20.1-47.4.0' }
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev' version '2.0.143'
+}
+version = mod_version
+group = mod_group_id
+base { archivesName = 'OKMNF-Addons' }
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+neoForge {
+    version = project.neo_version
+    runs { client { client() }; server { server(); programArgument '--nogui' } }
+    mods { "${mod_id}" { sourceSet(sourceSets.main) } }
+}
 tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
 processResources {
-    // Keep the build revision in the jar filename and use the release version in the mod list.
     def releaseVersion = project.version.toString().replaceFirst(/-r[0-9]+$/, '')
-    def props = [mod_id: 'onekeyminer_addons', mod_name: '一键连锁附加', mod_version: releaseVersion,
-                 minecraft_version: '1.20.1', forge_version: '47.4.0']
+    def props = [minecraft_version: minecraft_version, minecraft_version_range: minecraft_version_range,
+                 neo_version: neo_version, loader_version_range: loader_version_range,
+                 mod_id: mod_id, mod_name: mod_name, mod_license: mod_license, mod_version: releaseVersion]
     inputs.properties props
     filteringCharset = 'UTF-8'
-    filesMatching('META-INF/mods.toml') { expand props }
+    filesMatching('META-INF/neoforge.mods.toml') { expand props }
 }
-jar {
-    manifest.attributes('MixinConfigs': 'onekeyminer_addons.mixins.json')
-}
-jar.finalizedBy('reobfJar')
 
-// Plain-JVM regression tests (src/test/java): PackedPos / LongSet / FloodFillCore, wired in
-// because the r15 audit report issue 3 caught that the promised PackedPosTest never existed.
-// No JUnit on purpose - the shared offline build cache has no test-framework artifacts, and
-// the three test targets deliberately touch zero Minecraft classes, so a bare java run of
-// RegressionTests is the most robust harness there is. The framework-based `test` task is
-// switched off; `runRegressionTests` plays that role and `build` fails if any check breaks.
+// These suites are plain Java rather than test-framework tests.
 tasks.named('test') { onlyIf { false } }
-tasks.register('runRegressionTests', JavaExec) {
+check.dependsOn(tasks.register('runRegressionTests', JavaExec) {
     group = 'verification'
-    description = 'Runs the Minecraft-free regression suites'
-    dependsOn 'compileTestJava'
+    dependsOn tasks.named('testClasses')
     classpath = sourceSets.test.output + sourceSets.main.output
+    javaLauncher = javaToolchains.launcherFor(java.toolchain)
     mainClass = 'cn.blockforge.generated.modad7bbe58.client.RegressionTests'
-}
-check.dependsOn 'runRegressionTests'
+})

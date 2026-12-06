@@ -7,21 +7,22 @@ import net.minecraft.client.renderer.RenderType;
 
 import java.util.OptionalDouble;
 
-/** Builds Forge 1.20.1 line layers; shards are exposed only inside this subclass. */
+/** Custom line layers for the chain preview. */
 final class PreviewRenderTypes extends RenderStateShard {
-    static final RenderType DEPTH_LINES = createLines(false);
-    static final RenderType XRAY_LINES = createLines(true);
+    static final RenderType DEPTH_LINES = createLines("chain_preview_depth_lines", LEQUAL_DEPTH_TEST);
+    static final RenderType XRAY_LINES = createLines("chain_preview_xray_lines", NO_DEPTH_TEST);
+    static final RenderType OCCLUDED_LINES = createLines("chain_preview_occluded_lines", GREATER_DEPTH_TEST);
 
     private PreviewRenderTypes() {
         super("chain_preview", () -> { }, () -> { });
     }
 
-    private static RenderType createLines(boolean xray) {
+    private static RenderType createLines(String name, DepthTestStateShard depthTest) {
         RenderType.CompositeState state = RenderType.CompositeState.builder()
                 .setShaderState(RENDERTYPE_LINES_SHADER)
                 .setTextureState(NO_TEXTURE)
                 .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
-                .setDepthTestState(xray ? NO_DEPTH_TEST : LEQUAL_DEPTH_TEST)
+                .setDepthTestState(depthTest)
                 .setCullState(NO_CULL)
                 .setWriteMaskState(COLOR_WRITE)
                 // LINES expands each segment in the vanilla shader, using this screen-space width.
@@ -38,7 +39,7 @@ final class PreviewRenderTypes extends RenderStateShard {
         // GROWTH_SIZE) and keeps the grown capacity, so big previews never saw a dozen
         // regrow passes to begin with. 4096 is kept as a sane per-type hint for pools that
         // do honour it (chunk-style buffer packs, some Forge pipelines).
-        return RenderType.create(xray ? "chain_preview_xray_lines" : "chain_preview_depth_lines",
+        return RenderType.create(name,
                 DefaultVertexFormat.POSITION_COLOR_NORMAL, VertexFormat.Mode.LINES,
                 4096, false, false, state);
     }

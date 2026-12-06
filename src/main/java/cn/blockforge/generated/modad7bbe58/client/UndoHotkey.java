@@ -6,13 +6,13 @@ import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.network.chat.Component;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.InputEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.neoforge.client.event.InputEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
 import org.lwjgl.glfw.GLFW;
 
-@Mod.EventBusSubscriber(modid = GeneratedMod.MOD_ID, value = Dist.CLIENT)
+@EventBusSubscriber(modid = GeneratedMod.MOD_ID, value = Dist.CLIENT)
 public final class UndoHotkey {
     private UndoHotkey() { }
 
@@ -38,7 +38,7 @@ public final class UndoHotkey {
 
         ClientPacketListener connection = mc.getConnection();
         if (connection == null) return;
-        if (UndoNetwork.isSupported(connection.getConnection())) {
+        if (UndoNetwork.isSupported(connection)) {
             UndoNetwork.request();
         } else {
             mc.player.displayClientMessage(Component.translatable("msg.onekeyminer_addons.undo.unsupported"), true);

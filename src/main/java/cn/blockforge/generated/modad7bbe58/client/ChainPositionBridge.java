@@ -290,7 +290,7 @@ final class ChainPositionBridge {
     }
 
     private static MainPolicy sanitize(int blocks, int distance, boolean diagonal, boolean fromServer) {
-        int safeBlocks = Math.max(1, Math.min(8192, blocks));
+        int safeBlocks = Math.max(1, Math.min(10_240, blocks));
         int safeDistance = Math.max(1, Math.min(256, distance));
         return new MainPolicy(safeBlocks, safeDistance, diagonal, fromServer);
     }

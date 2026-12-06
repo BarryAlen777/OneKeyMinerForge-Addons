@@ -1,9 +1,14 @@
 package cn.blockforge.generated.modad7bbe58;
 
-import net.minecraftforge.fml.ModLoadingContext;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fml.config.ModConfig;
-import net.minecraftforge.fml.loading.FMLPaths;
+import cn.blockforge.generated.modad7bbe58.client.ClientSetup;
+import cn.blockforge.generated.modad7bbe58.server.ChainUndo;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModContainer;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.config.ModConfig;
+import net.neoforged.fml.loading.FMLLoader;
+import net.neoforged.fml.loading.FMLPaths;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -13,19 +18,18 @@ import java.nio.file.Path;
 @Mod(GeneratedMod.MOD_ID)
 public final class GeneratedMod {
     public static final String MOD_ID = "onekeyminer_addons";
-    public static final Logger LOGGER = LoggerFactory.getLogger("onekeyminer_addons");
-    /** Client config handle, kept so the one-off default migration can persist changes. */
-    public static volatile ModConfig CLIENT_CONFIG;
+    public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
 
-    public GeneratedMod() {
-        migrateLegacyClientConfig();
-        ModLoadingContext.get().registerConfig(ModConfig.Type.CLIENT, Config.SPEC);
-        UndoNetwork.register();
+    public GeneratedMod(IEventBus modBus, ModContainer container) {
+        if (FMLLoader.getDist() == Dist.CLIENT) {
+            migrateLegacyClientConfig();
+            container.registerConfig(ModConfig.Type.CLIENT, Config.SPEC);
+            ClientSetup.register(modBus, container);
+        }
+        modBus.addListener(UndoNetwork::register);
+        modBus.addListener(ChainUndo::onCommonSetup);
     }
 
-    // The modid changed from "onekeyminer_chainable_visuals" to "onekeyminer_addons" (r35),
-    // which would otherwise silently reset everyone's highlight/undo settings. Copy the old
-    // client config to the new name once; failures just fall back to defaults, never crash.
     private static void migrateLegacyClientConfig() {
         try {
             Path dir = FMLPaths.CONFIGDIR.get();
@@ -33,10 +37,10 @@ public final class GeneratedMod {
             Path current = dir.resolve(MOD_ID + "-client.toml");
             if (Files.exists(legacy) && !Files.exists(current)) {
                 Files.copy(legacy, current);
-                LOGGER.info("[一键连锁附加] 已把旧版配置 onekeyminer_chainable_visuals-client.toml 迁移为 {}。", current.getFileName());
+                LOGGER.info("已迁移旧版一键连锁附加配置至 {}。", current.getFileName());
             }
         } catch (Exception e) {
-            LOGGER.warn("[一键连锁附加] 旧配置文件迁移失败，本次使用默认设置。", e);
+            LOGGER.warn("旧配置文件迁移失败，将由加载器读取现有配置或使用默认值。", e);
         }
     }
 }

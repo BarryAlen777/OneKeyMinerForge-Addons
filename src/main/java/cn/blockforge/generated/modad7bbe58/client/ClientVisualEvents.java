@@ -15,32 +15,29 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.shapes.CollisionContext;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.RenderHighlightEvent;
-import net.minecraftforge.client.event.RenderLevelStageEvent;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.EventPriority;
-import org.joml.Matrix3f;
-import org.joml.Matrix4f;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.neoforge.client.event.RenderHighlightEvent;
+import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
 
 import java.util.List;
 
-@Mod.EventBusSubscriber(modid = GeneratedMod.MOD_ID, value = Dist.CLIENT)
+@EventBusSubscriber(modid = GeneratedMod.MOD_ID, value = Dist.CLIENT)
 public final class ClientVisualEvents {
     private static int particleTick;
 
     private ClientVisualEvents() { }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
-    public static void sampleBeforeMainMod(TickEvent.ClientTickEvent event) {
-        if (event.phase == TickEvent.Phase.END) ChainScanner.beforeMainTick(Minecraft.getInstance());
+    public static void sampleBeforeMainMod(ClientTickEvent.Post event) {
+        ChainScanner.beforeMainTick(Minecraft.getInstance());
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
-    public static void clientTick(TickEvent.ClientTickEvent event) {
-        if (event.phase != TickEvent.Phase.END) return;
+    public static void clientTick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
         migrateDefaultsOnce();
         ClientSetup.notifyOnce(mc);
@@ -151,7 +148,7 @@ public final class ClientVisualEvents {
         if (defaultsMigrated) return;
         // Transient: the config has not finished loading this session. Retry next tick; do
         // not set the flag, or the migration would be skipped for the whole game forever.
-        if (GeneratedMod.CLIENT_CONFIG == null) return;
+        if (!Config.SPEC.isLoaded()) return;
         try {
             if (Config.DEFAULTS_REVISION.get() >= 2) {
                 defaultsMigrated = true; // already migrated in a past launch; nothing to do
@@ -163,7 +160,7 @@ public final class ClientVisualEvents {
             Config.LINE_ALPHA.set(1.0D);
             Config.COLOR_MINING.set(0xFFFFFFFF);
             Config.DEFAULTS_REVISION.set(2);
-            GeneratedMod.CLIENT_CONFIG.save();
+            Config.SPEC.save();
             defaultsMigrated = true;
             GeneratedMod.LOGGER.info("[一键连锁附加] 已把升级玩家旧的显示默认值迁移为 FTB 风格（白色实轮廓、默认关闭粒子与音效）。"
                     + "想改回去随时按 N 进设置调整。");
@@ -234,15 +231,13 @@ public final class ClientVisualEvents {
     /** Above this many preview blocks the per-block mode auto-switches to the merged outline. */
     private static final int PER_BLOCK_MERGE_LIMIT = 1500;
 
-    /** Above this many preview blocks the faint depth-free echo pass is skipped (cost cap). */
+    /** Above this many preview blocks, use a single pass even in through-wall mode. */
     private static final int ECHO_MAX_BLOCKS = 2048;
 
     /**
-     * The merged silhouette pass: a single bright outline tracing the union of all preview
-     * blocks, optionally softened by an outward halo, and echoed once more without depth
-     * testing so partially hidden groups still read as a whole shape. Geometry is emitted in
-     * group-local space (anchored at the outline's minimum corner), so vertices stay small
-     * floats no matter how far from the world origin the player digs - no coordinate jitter.
+     * Draw the visible merged outline, with an optional halo. Through-wall mode can also
+     * draw a faint echo of just the hidden segments. In either case, group-local vertices
+     * avoid coordinate jitter far from the world origin.
      */
     private static void renderMerged(PoseStack poseStack, MultiBufferSource.BufferSource buffers,
                                      Camera camera, List<BlockPos> positions,
@@ -255,8 +250,10 @@ public final class ClientVisualEvents {
                     outline.oy() - camera.getPosition().y,
                     outline.oz() - camera.getPosition().z);
             PoseStack.Pose matrix = poseStack.last();
-            boolean custom = Config.CUSTOM_RENDER_PIPELINE.get();
-            RenderType main = lineLayer(xray);
+            boolean drawEcho = xray && Config.CUSTOM_RENDER_PIPELINE.get()
+                    && positions.size() <= ECHO_MAX_BLOCKS;
+            // Keep the original single-pass through-wall outline for very large previews.
+            RenderType main = lineLayer(xray && !drawEcho);
             try {
                 VertexConsumer lines = buffers.getBuffer(main);
                 emitEdges(matrix, lines, outline.core(), 0.0F, outline, r, g, b, alpha);
@@ -270,18 +267,14 @@ public final class ClientVisualEvents {
                 // outside any of our try/catch blocks.
                 buffers.endBatch(main);
             }
-            if (custom && !xray && positions.size() <= ECHO_MAX_BLOCKS) {
-                // Faint depth-free echo so the outline stays readable behind occluders
-                // (FTB Ultimine does the same with a fixed ~30/255-alpha white ghost pass).
-                // The echo doubles the line-emission cost, which the r19 spark profile shows
-                // is this overlay's entire render budget (emitEdges ~2% of render-thread
-                // time). Past a few thousand blocks the second pass is wasted overdraw on a
-                // silhouette far too dense to read through walls anyway, so it is skipped.
+            if (drawEcho) {
+                // Only draw segments behind existing scene depth, not over the visible outline.
+                RenderType echo = PreviewRenderTypes.OCCLUDED_LINES;
                 try {
-                    VertexConsumer ghost = buffers.getBuffer(PreviewRenderTypes.XRAY_LINES);
+                    VertexConsumer ghost = buffers.getBuffer(echo);
                     emitEdges(matrix, ghost, outline.core(), 0.0F, outline, r, g, b, alpha * 0.12F);
                 } finally {
-                    buffers.endBatch(PreviewRenderTypes.XRAY_LINES);
+                    buffers.endBatch(echo);
                 }
             }
         } finally {
@@ -347,7 +340,8 @@ public final class ClientVisualEvents {
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void replaceVanillaAimBox(RenderHighlightEvent.Block event) {
         Minecraft mc = Minecraft.getInstance();
-        if (renderFaulty || mc.player == null || mc.level == null || !showAimMarker(mc)) return;
+        if (renderFaulty || mc.player == null || mc.level == null || mc.screen != null || mc.isPaused()
+                || !showAimMarker(mc)) return;
         if (aimBounds(mc, event.getCamera(), event.getTarget().getBlockPos()) != null) event.setCanceled(true);
     }
 
@@ -420,11 +414,9 @@ public final class ClientVisualEvents {
         float lengthSq = dx * dx + dy * dy + dz * dz;
         if (lengthSq == 0.0F) return;
         float inv = (float) (1.0 / Math.sqrt(lengthSq));
-        Matrix4f matrix = pose.pose();
-        Matrix3f directions = pose.normal();
         dx *= inv; dy *= inv; dz *= inv;
-        buffer.vertex(matrix, x1, y1, z1).color(r, g, b, a).normal(directions, dx, dy, dz).endVertex();
-        buffer.vertex(matrix, x2, y2, z2).color(r, g, b, a).normal(directions, dx, dy, dz).endVertex();
+        buffer.addVertex(pose, x1, y1, z1).setColor(r, g, b, a).setNormal(pose, dx, dy, dz);
+        buffer.addVertex(pose, x2, y2, z2).setColor(r, g, b, a).setNormal(pose, dx, dy, dz);
     }
 
     /** 12 unit-cube edges as corner picks per axis (0 = min coordinate, 1 = max coordinate). */

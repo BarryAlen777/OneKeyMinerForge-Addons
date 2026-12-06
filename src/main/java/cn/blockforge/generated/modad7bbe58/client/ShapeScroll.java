@@ -5,24 +5,24 @@ import cn.blockforge.generated.modad7bbe58.GeneratedMod;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.InputEvent;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fml.ModList;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.neoforge.client.event.InputEvent;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.fml.ModList;
 
 import java.lang.reflect.Method;
 import java.util.List;
 
-@Mod.EventBusSubscriber(modid = GeneratedMod.MOD_ID, value = Dist.CLIENT)
+@EventBusSubscriber(modid = GeneratedMod.MOD_ID, value = Dist.CLIENT)
 public final class ShapeScroll {
     private ShapeScroll() { }
 
     @SubscribeEvent(priority = EventPriority.LOW)
     public static void onScroll(InputEvent.MouseScrollingEvent event) {
         Minecraft mc = Minecraft.getInstance();
-        double delta = event.getScrollDelta();
+        double delta = event.getScrollDeltaY();
         if (delta == 0 || !Double.isFinite(delta) || !KeyBindings.chainHeld(mc) || mc.player.isSpectator()
                 || (Config.REQUIRE_SHIFT_FOR_SHAPE_SCROLL.get() && !Screen.hasShiftDown())) return;
         Access access = Bridge.ACCESS;

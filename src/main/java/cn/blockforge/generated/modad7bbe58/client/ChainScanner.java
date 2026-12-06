@@ -18,7 +18,7 @@ import java.util.List;
 
 /** Publishes immutable preview groups; the renderer independently uses the live crosshair. */
 public final class ChainScanner {
-    private static final int HARD_CAP = 8192;
+    private static final int HARD_CAP = 10_241; // OneKeyMiner 1.6.9: up to 10,240 derived targets plus origin
     private static final int MAX_SCAN_DEPTH = 256;
     private static final String AMORPHOUS = "onekeyminer.shape.amorphous";
     private static final AnchorGate GATE = new AnchorGate();

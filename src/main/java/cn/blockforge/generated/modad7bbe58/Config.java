@@ -1,41 +1,41 @@
 package cn.blockforge.generated.modad7bbe58;
 
-import net.minecraftforge.common.ForgeConfigSpec;
+import net.neoforged.neoforge.common.ModConfigSpec;
 
 /** Client-only visualization settings. */
 public final class Config {
-    private static final ForgeConfigSpec.Builder BUILDER = new ForgeConfigSpec.Builder();
+    private static final ModConfigSpec.Builder BUILDER = new ModConfigSpec.Builder();
 
     /** ARGB defaults, kept as constants so the settings screen can offer "reset to default". */
     public static final int DEFAULT_COLOR_MINING = 0xFFFFFFFF;
     public static final int DEFAULT_COLOR_INTERACTION = 0xD8D8F4FF;
     public static final int DEFAULT_COLOR_SHEEP = 0xF0F0F0FF;
 
-    public static final ForgeConfigSpec.BooleanValue SHOW_MINING;
-    public static final ForgeConfigSpec.BooleanValue FOLLOW_MAIN_MOD;
-    public static final ForgeConfigSpec.BooleanValue SHOW_INTERACTION;
-    public static final ForgeConfigSpec.BooleanValue MERGED_OUTLINE;
-    public static final ForgeConfigSpec.BooleanValue OUTLINE_MODE;
-    public static final ForgeConfigSpec.BooleanValue SHOW_THROUGH_WALLS;
-    public static final ForgeConfigSpec.DoubleValue LINE_ALPHA;
-    public static final ForgeConfigSpec.IntValue MAX_CHAIN_BLOCKS;
-    public static final ForgeConfigSpec.IntValue MAX_CHAIN_DEPTH;
-    public static final ForgeConfigSpec.BooleanValue DIAGONAL_CHAINING;
-    public static final ForgeConfigSpec.BooleanValue SHOW_PARTICLES;
-    public static final ForgeConfigSpec.DoubleValue PARTICLE_ALPHA;
-    public static final ForgeConfigSpec.BooleanValue SHOW_HUD;
-    public static final ForgeConfigSpec.BooleanValue PLAY_CHAIN_SOUNDS;
-    public static final ForgeConfigSpec.DoubleValue SOUND_VOLUME;
-    public static final ForgeConfigSpec.BooleanValue SHOW_SHEEP;
-    public static final ForgeConfigSpec.IntValue SHEEP_RANGE;
-    public static final ForgeConfigSpec.IntValue COLOR_MINING;
-    public static final ForgeConfigSpec.IntValue COLOR_INTERACTION;
-    public static final ForgeConfigSpec.IntValue COLOR_SHEEP;
-    public static final ForgeConfigSpec.BooleanValue CUSTOM_RENDER_PIPELINE;
-    public static final ForgeConfigSpec.IntValue REFRESH_TICKS;
-    public static final ForgeConfigSpec.BooleanValue REQUIRE_SHIFT_FOR_SHAPE_SCROLL;
-    public static final ForgeConfigSpec.IntValue DEFAULTS_REVISION;
-    public static final ForgeConfigSpec SPEC;
+    public static final ModConfigSpec.BooleanValue SHOW_MINING;
+    public static final ModConfigSpec.BooleanValue FOLLOW_MAIN_MOD;
+    public static final ModConfigSpec.BooleanValue SHOW_INTERACTION;
+    public static final ModConfigSpec.BooleanValue MERGED_OUTLINE;
+    public static final ModConfigSpec.BooleanValue OUTLINE_MODE;
+    public static final ModConfigSpec.BooleanValue SHOW_THROUGH_WALLS;
+    public static final ModConfigSpec.DoubleValue LINE_ALPHA;
+    public static final ModConfigSpec.IntValue MAX_CHAIN_BLOCKS;
+    public static final ModConfigSpec.IntValue MAX_CHAIN_DEPTH;
+    public static final ModConfigSpec.BooleanValue DIAGONAL_CHAINING;
+    public static final ModConfigSpec.BooleanValue SHOW_PARTICLES;
+    public static final ModConfigSpec.DoubleValue PARTICLE_ALPHA;
+    public static final ModConfigSpec.BooleanValue SHOW_HUD;
+    public static final ModConfigSpec.BooleanValue PLAY_CHAIN_SOUNDS;
+    public static final ModConfigSpec.DoubleValue SOUND_VOLUME;
+    public static final ModConfigSpec.BooleanValue SHOW_SHEEP;
+    public static final ModConfigSpec.IntValue SHEEP_RANGE;
+    public static final ModConfigSpec.IntValue COLOR_MINING;
+    public static final ModConfigSpec.IntValue COLOR_INTERACTION;
+    public static final ModConfigSpec.IntValue COLOR_SHEEP;
+    public static final ModConfigSpec.BooleanValue CUSTOM_RENDER_PIPELINE;
+    public static final ModConfigSpec.IntValue REFRESH_TICKS;
+    public static final ModConfigSpec.BooleanValue REQUIRE_SHIFT_FOR_SHAPE_SCROLL;
+    public static final ModConfigSpec.IntValue DEFAULTS_REVISION;
+    public static final ModConfigSpec SPEC;
 
     private Config() { }
 

@@ -1,19 +1,14 @@
 package cn.blockforge.generated.modad7bbe58.client;
 
-import cn.blockforge.generated.modad7bbe58.GeneratedMod;
 import cn.blockforge.generated.modad7bbe58.UndoNetwork;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
-import net.minecraftforge.client.settings.KeyConflictContext;
-import net.minecraftforge.client.settings.KeyModifier;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
+import net.neoforged.neoforge.client.settings.KeyConflictContext;
+import net.neoforged.neoforge.client.settings.KeyModifier;
 import org.lwjgl.glfw.GLFW;
 
-@Mod.EventBusSubscriber(modid = GeneratedMod.MOD_ID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public final class KeyBindings {
     // r11: this used to default to LEFT_SHIFT - the vanilla sneak key. Sneak-mining (the most
     // common mining posture!) triggered the interaction preview and hid the real mining outline.
@@ -59,8 +54,7 @@ public final class KeyBindings {
         return mc.screen == null && !mc.isPaused() && SHOW_INTERACTION_KEY.isDown();
     }
 
-    @SubscribeEvent
-    public static void register(RegisterKeyMappingsEvent event) {
+    static void register(RegisterKeyMappingsEvent event) {
         event.register(SHOW_INTERACTION_KEY);
         event.register(OPEN_CONFIG_KEY);
         event.register(UNDO_KEY);

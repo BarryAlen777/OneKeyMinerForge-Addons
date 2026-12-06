@@ -4,7 +4,7 @@ import cn.blockforge.generated.modad7bbe58.GeneratedMod;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.items.IItemHandlerModifiable;
+import net.neoforged.neoforge.items.IItemHandlerModifiable;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -22,10 +22,10 @@ final class UndoMaterials {
         List<ItemStack> required = new ArrayList<>();
         for (ItemStack drop : drops) {
             if (drop.isEmpty()) continue;
-            if (drop.hasTag()) return null;
+            if (!drop.getComponentsPatch().isEmpty()) return null;
             ItemStack matching = null;
             for (ItemStack stack : required) {
-                if (ItemStack.isSameItemSameTags(stack, drop)) {
+                if (ItemStack.isSameItemSameComponents(stack, drop)) {
                     matching = stack;
                     break;
                 }
@@ -120,7 +120,7 @@ final class UndoMaterials {
     }
 
     private static boolean matches(ItemStack stack, ItemStack expected) {
-        return !stack.isEmpty() && ItemStack.isSameItemSameTags(stack, expected);
+        return !stack.isEmpty() && ItemStack.isSameItemSameComponents(stack, expected);
     }
 
     private record Plan(List<InventoryDebit> inventory, List<BackpackDebit> backpacks) { }
