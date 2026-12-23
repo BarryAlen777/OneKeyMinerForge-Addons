@@ -4,7 +4,10 @@ import cn.blockforge.generated.modad7bbe58.GeneratedMod;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.items.IItemHandlerModifiable;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.item.ItemResource;
+import net.neoforged.neoforge.transfer.item.PlayerInventoryWrapper;
+import net.neoforged.neoforge.transfer.transaction.Transaction;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -22,10 +25,10 @@ final class UndoMaterials {
         List<ItemStack> required = new ArrayList<>();
         for (ItemStack drop : drops) {
             if (drop.isEmpty()) continue;
-            if (drop.hasTag()) return null;
+            if (!drop.getComponentsPatch().isEmpty()) return null;
             ItemStack matching = null;
             for (ItemStack stack : required) {
-                if (ItemStack.isSameItemSameTags(stack, drop)) {
+                if (ItemStack.isSameItemSameComponents(stack, drop)) {
                     matching = stack;
                     break;
                 }
@@ -42,129 +45,72 @@ final class UndoMaterials {
     }
 
     boolean hasMaterials(ServerPlayer player) {
-        return plan(player) != null;
+        // Counting is read-only: even simulated extraction could trigger backpack upgrades.
+        return collect(player, null);
     }
 
     boolean consume(ServerPlayer player) {
-        Plan plan = plan(player);
-        if (plan == null) return false;
-        Inventory inventory = player.getInventory();
-        List<Refund> refunds = new ArrayList<>();
-        boolean committed = false;
-        try {
-            // Use the planned vanilla amounts, but wait until backpack extraction succeeds to remove them.
-            for (BackpackDebit debit : plan.backpacks) {
-                if (!debit.extract(refunds)) return false;
+        // One transaction covers both vanilla slots and backpacks. Closing before commit
+        // restores every debit if a slot rejects extraction or there aren't enough items.
+        try (Transaction transaction = Transaction.openRoot()) {
+            if (!collect(player, transaction)) return false;
+            try {
+                transaction.commit();
+            } catch (RuntimeException e) {
+                if (Transaction.getLifecycle() == Transaction.Lifecycle.OPEN) throw e;
+                // Root-commit callbacks run after the debits are final. Do not undo the
+                // placed block (and lose the already paid items) if an observer throws.
+                GeneratedMod.LOGGER.warn("撤回材料已扣除，但库存更新通知发生错误。", e);
             }
-            for (InventoryDebit debit : plan.inventory) {
-                ItemStack available = inventory.getItem(debit.slot);
-                if (available.getCount() < debit.count || !matches(available, debit.item)) return false;
-            }
-            for (InventoryDebit debit : plan.inventory) inventory.removeItem(debit.slot, debit.count);
-            inventory.setChanged();
-            committed = true;
             return true;
-        } finally {
-            if (!committed) {
-                for (int i = refunds.size() - 1; i >= 0; i--) refunds.get(i).restore(inventory);
-            }
         }
     }
 
-    private Plan plan(ServerPlayer player) {
-        Inventory inventory = player.getInventory();
-        List<InventoryDebit> inventoryDebits = new ArrayList<>();
-        List<BackpackDebit> backpackDebits = new ArrayList<>();
+    private boolean collect(ServerPlayer player, Transaction transaction) {
+        PlayerInventoryWrapper inventory = PlayerInventoryWrapper.of(player);
         List<SophisticatedBackpacksBridge.BackpackInventory> backpacks = null;
-        // fromDrops merges matching items, so no two distinct costs can claim the same slot.
         for (ItemStack cost : required) {
+            ItemResource item = ItemResource.of(cost);
             int remaining = cost.getCount();
+            // Check the main inventory and offhand first, not the equipped armor slots.
             for (int i = 0; i <= Inventory.INVENTORY_SIZE && remaining > 0; i++) {
                 int slot = i == Inventory.INVENTORY_SIZE ? Inventory.SLOT_OFFHAND : i;
-                ItemStack available = inventory.getItem(slot);
-                if (matches(available, cost)) {
-                    int taken = Math.min(remaining, available.getCount());
-                    inventoryDebits.add(new InventoryDebit(slot, cost, taken));
-                    remaining -= taken;
-                }
+                remaining -= take(inventory, slot, item, remaining, transaction);
             }
             if (remaining == 0) continue;
             if (backpacks == null) backpacks = SophisticatedBackpacksBridge.carriedBy(player);
             try {
-                if (!planBackpackDebits(backpacks, cost, remaining, backpackDebits)) return null;
+                remaining = collectFromBackpacks(backpacks, item, remaining, transaction);
             } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
                 SophisticatedBackpacksBridge.disable(e);
-                return null;
-            }
-        }
-        return new Plan(inventoryDebits, backpackDebits);
-    }
-
-    private static boolean planBackpackDebits(List<SophisticatedBackpacksBridge.BackpackInventory> backpacks,
-                                              ItemStack cost, int remaining, List<BackpackDebit> debits)
-            throws ReflectiveOperationException {
-        for (var backpack : backpacks) {
-            IItemHandlerModifiable handler = backpack.handler();
-            for (int slot = 0; slot < handler.getSlots(); slot++) {
-                ItemStack available = handler.getStackInSlot(slot);
-                if (!matches(available, cost) || backpack.isInfinite(slot)) continue;
-                int limit = Math.min(remaining, available.getCount());
-                ItemStack simulated = handler.extractItem(slot, limit, true);
-                if (!matches(simulated, cost) || simulated.getCount() > limit) continue;
-                debits.add(new BackpackDebit(handler, slot, available.copy(), simulated.getCount()));
-                remaining -= simulated.getCount();
-                if (remaining == 0) return true;
-            }
-        }
-        return false;
-    }
-
-    private static boolean matches(ItemStack stack, ItemStack expected) {
-        return !stack.isEmpty() && ItemStack.isSameItemSameTags(stack, expected);
-    }
-
-    private record Plan(List<InventoryDebit> inventory, List<BackpackDebit> backpacks) { }
-    private record InventoryDebit(int slot, ItemStack item, int count) { }
-
-    private record BackpackDebit(IItemHandlerModifiable handler, int slot, ItemStack before, int count) {
-        boolean extract(List<Refund> refunds) {
-            if (!ItemStack.matches(handler.getStackInSlot(slot), before)) return false;
-            ItemStack extracted;
-            try {
-                extracted = handler.extractItem(slot, count, false);
-            } catch (RuntimeException | LinkageError e) {
-                // The handler can write the slot before notifying listeners. Recover that debit too.
-                ItemStack after = handler.getStackInSlot(slot);
-                if (after.isEmpty() || matches(after, before)) {
-                    int removed = before.getCount() - after.getCount();
-                    if (removed > 0) refunds.add(new Refund(this, before.copyWithCount(removed)));
-                }
-                GeneratedMod.LOGGER.warn("从精妙背包扣除撤回材料时发生错误。", e);
                 return false;
             }
-            if (!extracted.isEmpty()) refunds.add(new Refund(this, extracted.copy()));
-            return extracted.getCount() == count && matches(extracted, before);
+            if (remaining != 0) return false;
         }
+        return true;
     }
 
-    private record Refund(BackpackDebit debit, ItemStack extracted) {
-        void restore(Inventory inventory) {
-            ItemStack before = debit.before;
-            if (matches(extracted, before) && extracted.getCount() <= before.getCount()) {
-                int expectedCount = before.getCount() - extracted.getCount();
-                ItemStack expected = expectedCount == 0 ? ItemStack.EMPTY : before.copyWithCount(expectedCount);
-                try {
-                    if (ItemStack.matches(debit.handler.getStackInSlot(debit.slot), expected)) {
-                        debit.handler.setStackInSlot(debit.slot, before.copy());
-                        if (ItemStack.matches(debit.handler.getStackInSlot(debit.slot), before)) return;
-                    }
-                } catch (RuntimeException | LinkageError e) {
-                    GeneratedMod.LOGGER.warn("无法将撤回材料放回精妙背包的原槽位。", e);
-                    // Check whether the update succeeded before an inventory listener threw.
-                    if (ItemStack.matches(debit.handler.getStackInSlot(debit.slot), before)) return;
-                }
+    private static int collectFromBackpacks(List<SophisticatedBackpacksBridge.BackpackInventory> backpacks,
+                                            ItemResource item, int remaining, Transaction transaction)
+            throws ReflectiveOperationException {
+        for (var backpack : backpacks) {
+            ResourceHandler<ItemResource> handler = backpack.handler();
+            for (int slot = 0; slot < handler.size(); slot++) {
+                if (backpack.isInfinite(slot)) continue;
+                remaining -= take(handler, slot, item, remaining, transaction);
+                if (remaining == 0) return 0;
             }
-            inventory.placeItemBackInInventory(extracted);
         }
+        return remaining;
+    }
+
+    private static int take(ResourceHandler<ItemResource> handler, int slot, ItemResource item,
+                            int remaining, Transaction transaction) {
+        if (!item.equals(handler.getResource(slot))) return 0;
+        int available = (int) Math.max(0L, Math.min(remaining, handler.getAmountAsLong(slot)));
+        if (available == 0 || transaction == null) return available;
+        int taken = handler.extract(slot, item, available, transaction);
+        if (taken < 0 || taken > available) throw new IllegalStateException("Invalid extraction count: " + taken);
+        return taken;
     }
 }

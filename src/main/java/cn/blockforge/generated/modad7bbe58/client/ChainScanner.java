@@ -5,7 +5,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
@@ -18,7 +18,7 @@ import java.util.List;
 
 /** Publishes immutable preview groups; the renderer independently uses the live crosshair. */
 public final class ChainScanner {
-    private static final int HARD_CAP = 8192;
+    private static final int HARD_CAP = 10_241; // OneKeyMiner 1.6.9: up to 10,240 derived targets plus origin
     private static final int MAX_SCAN_DEPTH = 256;
     private static final String AMORPHOUS = "onekeyminer.shape.amorphous";
     private static final AnchorGate GATE = new AnchorGate();
@@ -207,7 +207,7 @@ public final class ChainScanner {
     }
 
     private static boolean isInteractable(BlockState state) {
-        ResourceLocation id = BuiltInRegistries.BLOCK.getKey(state.getBlock());
+        Identifier id = BuiltInRegistries.BLOCK.getKey(state.getBlock());
         String path = id == null ? "" : id.getPath();
         return state.hasBlockEntity() || path.endsWith("door") || path.endsWith("trapdoor")
                 || path.endsWith("gate") || path.endsWith("button") || path.endsWith("lever")

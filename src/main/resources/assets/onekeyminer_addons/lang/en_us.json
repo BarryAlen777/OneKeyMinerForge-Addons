@@ -1,5 +1,5 @@
 {
-  "key.categories.onekeyminer_addons": "OneKeyMiner Addons",
+  "key.category.onekeyminer_addons.controls": "OneKeyMiner Addons",
   "key.onekeyminer_addons.show_interaction_v2": "Show interaction preview (hold V)",
   "key.onekeyminer_addons.open_settings": "Open OneKeyMiner Addons settings",
   "key.onekeyminer_addons.undo": "Undo chain mining",

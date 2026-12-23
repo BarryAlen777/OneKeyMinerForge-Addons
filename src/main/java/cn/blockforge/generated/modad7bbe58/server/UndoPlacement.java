@@ -8,9 +8,9 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.common.util.BlockSnapshot;
-import net.minecraftforge.event.level.BlockEvent;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.common.util.BlockSnapshot;
+import net.neoforged.neoforge.event.level.BlockEvent;
 
 final class UndoPlacement {
     private UndoPlacement() { }
@@ -21,7 +21,7 @@ final class UndoPlacement {
         // let protection mods see the proposed block, then commit or roll back.
         if (level.captureBlockSnapshots || level.restoringBlockSnapshots) return false;
         BlockSnapshot previous = BlockSnapshot.create(level.dimension(), level, pos, Block.UPDATE_ALL);
-        if (!previous.getReplacedBlock().isAir()) return false;
+        if (!previous.getState().isAir()) return false;
         BlockState support = placementSupport(level, pos);
         boolean committed = false;
         try {
@@ -33,7 +33,7 @@ final class UndoPlacement {
                 level.captureBlockSnapshots = false;
                 level.capturedBlockSnapshots.subList(snapshotIndex, level.capturedBlockSnapshots.size()).clear();
             }
-            if (MinecraftForge.EVENT_BUS.post(new BlockEvent.EntityPlaceEvent(previous, support, player))
+            if (NeoForge.EVENT_BUS.post(new BlockEvent.EntityPlaceEvent(previous, support, player)).isCanceled()
                     || player.level() != level || !player.isAlive() || !player.getAbilities().mayBuild
                     || !level.mayInteract(player, pos) || !level.getWorldBorder().isWithinBounds(pos)
                     || level.getBlockState(pos) != state) return false;
@@ -46,14 +46,14 @@ final class UndoPlacement {
             if (!committed && level.getBlockState(pos) == state) {
                 level.restoringBlockSnapshots = true;
                 try {
-                    previous.restore(true, false);
+                    previous.restore(Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS);
                 } finally {
                     level.restoringBlockSnapshots = false;
                 }
             }
         }
         if (!committed) return false;
-        level.markAndNotifyBlock(pos, level.getChunkAt(pos), previous.getReplacedBlock(), state, Block.UPDATE_ALL, 512);
+        level.markAndNotifyBlock(pos, level.getChunkAt(pos), previous.getState(), state, Block.UPDATE_ALL, 512);
         return true;
     }
 

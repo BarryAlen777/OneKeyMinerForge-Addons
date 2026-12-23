@@ -228,8 +228,8 @@ final class ChainPositionBridge {
                 if (mc.player != null) {
                     // Chat line, not action bar: the demotion happens once per world and the
                     // player may be mid-mining when it fires (r15 audit report issue 2).
-                    mc.player.sendSystemMessage(net.minecraft.network.chat.Component
-                            .translatable("msg.onekeyminer_addons.bridge_degraded"));
+                    mc.player.displayClientMessage(net.minecraft.network.chat.Component
+                            .translatable("msg.onekeyminer_addons.bridge_degraded"), false);
                 }
             }
             return null;
@@ -290,7 +290,7 @@ final class ChainPositionBridge {
     }
 
     private static MainPolicy sanitize(int blocks, int distance, boolean diagonal, boolean fromServer) {
-        int safeBlocks = Math.max(1, Math.min(8192, blocks));
+        int safeBlocks = Math.max(1, Math.min(10_240, blocks));
         int safeDistance = Math.max(1, Math.min(256, distance));
         return new MainPolicy(safeBlocks, safeDistance, diagonal, fromServer);
     }

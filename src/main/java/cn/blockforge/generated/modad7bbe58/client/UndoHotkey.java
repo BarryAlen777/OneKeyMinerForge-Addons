@@ -6,20 +6,21 @@ import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.network.chat.Component;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.InputEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.neoforge.client.event.InputEvent;
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
 import org.lwjgl.glfw.GLFW;
 
-@Mod.EventBusSubscriber(modid = GeneratedMod.MOD_ID, value = Dist.CLIENT)
+@EventBusSubscriber(modid = GeneratedMod.MOD_ID, value = Dist.CLIENT)
 public final class UndoHotkey {
     private UndoHotkey() { }
 
     @SubscribeEvent
     public static void onKey(InputEvent.Key event) {
         if (event.getAction() == GLFW.GLFW_PRESS) {
-            handlePress(InputConstants.getKey(event.getKey(), event.getScanCode()));
+            handlePress(InputConstants.getKey(event.getKeyEvent()));
         }
     }
 
@@ -38,8 +39,8 @@ public final class UndoHotkey {
 
         ClientPacketListener connection = mc.getConnection();
         if (connection == null) return;
-        if (UndoNetwork.isSupported(connection.getConnection())) {
-            UndoNetwork.request();
+        if (UndoNetwork.isSupported(connection)) {
+            ClientPacketDistributor.sendToServer(UndoNetwork.request());
         } else {
             mc.player.displayClientMessage(Component.translatable("msg.onekeyminer_addons.undo.unsupported"), true);
         }

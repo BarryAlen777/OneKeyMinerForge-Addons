@@ -4,9 +4,9 @@ import cn.blockforge.generated.modad7bbe58.GeneratedMod;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.common.capabilities.Capability;
-import net.minecraftforge.fml.ModList;
-import net.minecraftforge.items.IItemHandlerModifiable;
+import net.neoforged.fml.ModList;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.item.ItemResource;
 
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
@@ -57,13 +57,16 @@ final class SophisticatedBackpacksBridge {
             Set<Object> seenContents = new HashSet<>();
             List<BackpackInventory> inventories = new ArrayList<>();
             for (ItemStack backpack : backpacks) {
-                Object wrapper = backpack.getCapability(access.capability).resolve().orElse(null);
-                if (wrapper == null || !access.wrapperType.isInstance(wrapper)) continue;
+                Object wrapper = access.fromStack.invoke(null, backpack);
+                if (wrapper == null) continue;
                 // Empty backpacks have no contents ID. Copies that share one ID count as one inventory.
                 if (!(access.contentsId.invoke(wrapper) instanceof Optional<?> id) || id.isEmpty()
                         || !seenContents.add(id.get())) continue;
-                if (access.inventory.invoke(wrapper) instanceof IItemHandlerModifiable handler) {
-                    inventories.add(new BackpackInventory(handler, access.infiniteSlot));
+                if (access.inventory.invoke(wrapper) instanceof ResourceHandler<?> handler) {
+                    // Sophisticated Core's InventoryHandler handles ItemResource in 1.21.11.
+                    @SuppressWarnings("unchecked")
+                    ResourceHandler<ItemResource> items = (ResourceHandler<ItemResource>) handler;
+                    inventories.add(new BackpackInventory(items, access.infiniteSlot));
                 }
             }
             return inventories;
@@ -78,22 +81,22 @@ final class SophisticatedBackpacksBridge {
         GeneratedMod.LOGGER.warn("无法使用精妙背包的库存，撤回将只使用普通物品栏和副手。", error);
     }
 
-    record BackpackInventory(IItemHandlerModifiable handler, Method infiniteSlot) {
+    record BackpackInventory(ResourceHandler<ItemResource> handler, Method infiniteSlot) {
         boolean isInfinite(int slot) throws ReflectiveOperationException {
             return Boolean.TRUE.equals(infiniteSlot.invoke(handler, slot));
         }
     }
 
-    private record Access(Class<?> visitor, Class<?> wrapperType, Capability<?> capability, Method provider,
-                          Method visit, Method contentsId, Method inventory, Method infiniteSlot) {
+    private record Access(Class<?> visitor, Method fromStack, Method provider, Method visit,
+                          Method contentsId, Method inventory, Method infiniteSlot) {
         static Access load() throws ReflectiveOperationException {
             Class<?> providerType = Class.forName(PACKAGE + "util.PlayerInventoryProvider");
             Class<?> visitor = Class.forName(providerType.getName() + "$BackpackInventorySlotConsumer");
-            Class<?> capabilityType = Class.forName(PACKAGE + "api.CapabilityBackpackWrapper");
-            Capability<?> capability = (Capability<?>) capabilityType.getMethod("getCapabilityInstance").invoke(null);
-            Class<?> wrapper = Class.forName(PACKAGE + "backpack.wrapper.IBackpackWrapper");
+            Class<?> implementation = Class.forName(PACKAGE + "backpack.wrapper.BackpackWrapper");
+            Method fromStack = implementation.getMethod("fromStack", ItemStack.class);
+            Class<?> wrapper = fromStack.getReturnType();
             Method inventory = wrapper.getMethod("getInventoryHandler");
-            return new Access(visitor, wrapper, capability, providerType.getMethod("get"),
+            return new Access(visitor, fromStack, providerType.getMethod("get"),
                     providerType.getMethod("runOnBackpacks", Player.class, visitor), wrapper.getMethod("getContentsUuid"),
                     inventory, inventory.getReturnType().getMethod("isInfinite", int.class));
         }

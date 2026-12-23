@@ -1,45 +1,36 @@
 package cn.blockforge.generated.modad7bbe58.client;
 
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.blaze3d.vertex.VertexFormat;
-import net.minecraft.client.renderer.RenderStateShard;
-import net.minecraft.client.renderer.RenderType;
+import cn.blockforge.generated.modad7bbe58.GeneratedMod;
+import com.mojang.blaze3d.pipeline.BlendFunction;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.platform.DepthTestFunction;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.rendertype.RenderSetup;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.resources.Identifier;
+import net.neoforged.neoforge.client.event.RegisterRenderPipelinesEvent;
 
-import java.util.OptionalDouble;
+/** Three depth policies, all color-only so one preview pass cannot mask another. */
+final class PreviewRenderTypes {
+    static final RenderType DEPTH_LINES = createLines("chain_preview_depth_lines", DepthTestFunction.LEQUAL_DEPTH_TEST);
+    static final RenderType XRAY_LINES = createLines("chain_preview_xray_lines", DepthTestFunction.NO_DEPTH_TEST);
+    static final RenderType OCCLUDED_LINES = createLines("chain_preview_occluded_lines", DepthTestFunction.GREATER_DEPTH_TEST);
 
-/** Builds Forge 1.20.1 line layers; shards are exposed only inside this subclass. */
-final class PreviewRenderTypes extends RenderStateShard {
-    static final RenderType DEPTH_LINES = createLines(false);
-    static final RenderType XRAY_LINES = createLines(true);
+    private PreviewRenderTypes() { }
 
-    private PreviewRenderTypes() {
-        super("chain_preview", () -> { }, () -> { });
+    static void register(RegisterRenderPipelinesEvent event) {
+        event.registerPipeline(DEPTH_LINES.pipeline());
+        event.registerPipeline(XRAY_LINES.pipeline());
+        event.registerPipeline(OCCLUDED_LINES.pipeline());
     }
 
-    private static RenderType createLines(boolean xray) {
-        RenderType.CompositeState state = RenderType.CompositeState.builder()
-                .setShaderState(RENDERTYPE_LINES_SHADER)
-                .setTextureState(NO_TEXTURE)
-                .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
-                .setDepthTestState(xray ? NO_DEPTH_TEST : LEQUAL_DEPTH_TEST)
-                .setCullState(NO_CULL)
-                .setWriteMaskState(COLOR_WRITE)
-                // LINES expands each segment in the vanilla shader, using this screen-space width.
-                .setLineState(new LineStateShard(OptionalDouble.of(2.0D)))
-                .setOutputState(MAIN_TARGET)
-                .createCompositeState(false);
-        // bufferSize semantics, verified against the 1.20.1 official-mapping bytecode
-        // (audit P3 said our old "4096 vertices" comment had the wrong unit - correct):
-        // BufferBuilder(n) pre-allocates n * 6 BYTES (MemoryTracker.create(n * 6)), so this
-        // 4096 is a 24 KB hint (~870 POSITION_COLOR_NORMAL vertices), not a vertex count -
-        // vanilla lines() passes 256, i.e. 1.5 KB. Also note the number only sizes builders
-        // created from this RenderType directly; the immediate bufferSource we draw through
-        // shares one transient builder that grows in whole 2 MB steps (BufferBuilder's
-        // GROWTH_SIZE) and keeps the grown capacity, so big previews never saw a dozen
-        // regrow passes to begin with. 4096 is kept as a sane per-type hint for pools that
-        // do honour it (chunk-style buffer packs, some Forge pipelines).
-        return RenderType.create(xray ? "chain_preview_xray_lines" : "chain_preview_depth_lines",
-                DefaultVertexFormat.POSITION_COLOR_NORMAL, VertexFormat.Mode.LINES,
-                4096, false, false, state);
+    private static RenderType createLines(String name, DepthTestFunction depthTest) {
+        RenderPipeline pipeline = RenderPipeline.builder(RenderPipelines.LINES_SNIPPET)
+                .withLocation(Identifier.fromNamespaceAndPath(GeneratedMod.MOD_ID, "pipeline/" + name))
+                .withDepthTestFunction(depthTest)
+                .withDepthWrite(false)
+                .withBlend(BlendFunction.TRANSLUCENT)
+                .build();
+        return RenderType.create(name, RenderSetup.builder(pipeline).bufferSize(4096).createRenderSetup());
     }
 }

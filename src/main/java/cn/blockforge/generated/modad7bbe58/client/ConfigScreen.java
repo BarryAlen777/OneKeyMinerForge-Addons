@@ -253,8 +253,8 @@ public final class ConfigScreen extends Screen {
     }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        renderBackground(graphics);
+    public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        super.renderBackground(graphics, mouseX, mouseY, partialTick);
         graphics.drawCenteredString(font, title, width / 2, 10, 0xFFFFFF);
         Component subtitle;
         if (category == 0) {
@@ -326,7 +326,6 @@ public final class ConfigScreen extends Screen {
             graphics.drawCenteredString(font, subtitle, width / 2, height - 55,
                     ChainPositionBridge.isMainModPresent() && category == 0 ? 0x7FE380 : 0xA0A0A0);
         }
-        super.render(graphics, mouseX, mouseY, partialTick);
     }
 
     private static final class StepSlider extends AbstractSliderButton {
