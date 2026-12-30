@@ -1,7 +1,7 @@
 package cn.blockforge.generated.modad7bbe58.client;
 
 import cn.blockforge.generated.modad7bbe58.Config;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
@@ -253,9 +253,9 @@ public final class ConfigScreen extends Screen {
     }
 
     @Override
-    public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        super.renderBackground(graphics, mouseX, mouseY, partialTick);
-        graphics.drawCenteredString(font, title, width / 2, 10, 0xFFFFFF);
+    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        super.extractBackground(graphics, mouseX, mouseY, partialTick);
+        graphics.centeredText(font, title, width / 2, 10, 0xFFFFFF);
         Component subtitle;
         if (category == 0) {
             subtitle = Component.translatable(ChainPositionBridge.isMainModPresent()
@@ -275,13 +275,13 @@ public final class ConfigScreen extends Screen {
                     (sheepA0 << 24) | (sheepR0 << 16) | (sheepG0 << 8) | sheepB0};
             int y = 64;
             for (int i = 0; i < 3; i++, y += 48) {
-                graphics.drawString(font, Component.translatable(groups[i]), center - 155, y - 12, 0xB0B0B0);
+                graphics.text(font, Component.translatable(groups[i]), center - 155, y - 12, 0xB0B0B0);
                 graphics.fill(center + 2, y - 13, center + 70, y - 2, swatches[i]);
-                graphics.renderOutline(center + 2, y - 13, 68, 12, 0x80000000);
+                graphics.outline(center + 2, y - 13, 68, 12, 0x80000000);
                 // #AARRGGBB next to the swatch: the TOML stores the same value as a signed
                 // int (white shows as -1), so without this the file and the screen never
                 // looked like the same colour (audit P2).
-                graphics.drawString(font, String.format(java.util.Locale.ROOT, "#%08X", swatches[i]),
+                graphics.text(font, String.format(java.util.Locale.ROOT, "#%08X", swatches[i]),
                         center + 74, y - 12, 0xB0B0B0);
             }
         }
@@ -303,7 +303,7 @@ public final class ConfigScreen extends Screen {
                             .append(Component.literal(" · ").append(Component.translatable(policy.fromServer()
                                     ? "screen.onekeyminer_addons.source_server"
                                     : "screen.onekeyminer_addons.source_local")));
-                    graphics.drawString(font, values, center - 155, yCur, 0xB7E4A0);
+                    graphics.text(font, values, center - 155, yCur, 0xB7E4A0);
                     valuesDrawn = true;
                     hintBottom = yCur + 10;
                     yCur += 12;
@@ -313,17 +313,17 @@ public final class ConfigScreen extends Screen {
                 // Compat mode falls back to vanilla RenderType.lines(), which always depth-tests -
                 // "through walls" genuinely cannot work there, so stop it failing silently.
                 if (yCur + 10 > height - 34) yCur = height - 44;
-                graphics.drawString(font, Component.translatable("screen.onekeyminer_addons.xray_needs_pipeline"),
+                graphics.text(font, Component.translatable("screen.onekeyminer_addons.xray_needs_pipeline"),
                         center - 155, yCur, 0xFFB86E);
                 hintBottom = yCur + 10;
             }
         }
         if (category == 2) {
-            graphics.drawCenteredString(font, Component.translatable("screen.onekeyminer_addons.lines_hint"),
+            graphics.centeredText(font, Component.translatable("screen.onekeyminer_addons.lines_hint"),
                     width / 2, Math.min(128, height - 64), 0xA0A0A0);
         }
         if (hintBottom + 3 <= height - 55) {
-            graphics.drawCenteredString(font, subtitle, width / 2, height - 55,
+            graphics.centeredText(font, subtitle, width / 2, height - 55,
                     ChainPositionBridge.isMainModPresent() && category == 0 ? 0x7FE380 : 0xA0A0A0);
         }
     }
