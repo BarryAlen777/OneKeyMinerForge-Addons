@@ -7,3 +7,26 @@ dependencies {
 }
 
 loom { accessWidenerPath = file('src/main/resources/onekeyminer_addons.accesswidener') }
+
+def gameTestMod = tasks.register('gameTestMod', Jar) {
+    from sourceSets.gameTest.output
+    // The production Fabric mod is client-only. Load just its world scan and outline classes on the test server.
+    from(sourceSets.main.output) {
+        include '**/client/LocalScan.class', '**/client/PreviewCompat.class', '**/client/FloodFillCore*.class',
+                '**/client/LongSet.class', '**/client/PackedPos.class', '**/client/MergedOutline*.class',
+                '**/client/OutlineRuns*.class'
+    }
+    destinationDirectory = layout.buildDirectory.dir('gameTestMods')
+    archiveClassifier = 'gametest'
+}
+tasks.register('runGameTestServer', JavaExec) {
+    dependsOn gameTestMod
+    javaLauncher = javaToolchains.launcherFor(java.toolchain)
+    classpath = sourceSets.main.runtimeClasspath - sourceSets.main.output
+    mainClass = 'net.fabricmc.loader.impl.launch.knot.KnotServer'
+    workingDir layout.buildDirectory.dir("gameTest/${project.mcVersion}")
+    systemProperty 'fabric.development', 'true'
+    systemProperty 'fabric-api.gametest', 'true'
+    systemProperty 'fabric-api.gametest.report-file', new File(workingDir, 'report.xml').absolutePath
+    systemProperty 'fabric.addMods', gameTestMod.get().archiveFile.get().asFile.absolutePath
+}

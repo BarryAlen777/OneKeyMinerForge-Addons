@@ -6,3 +6,17 @@ jar {
     manifest.attributes('MixinConfigs': 'onekeyminer_addons.mixins.json')
     finalizedBy 'reobfJar'
 }
+
+processGameTestResources {
+    from(rootProject.file('common/src/gameTest/arena.nbt')) { into 'data/okma_tests/structures' }
+}
+minecraft.runs {
+    gameTestServer {
+        workingDirectory layout.buildDirectory.dir("gameTest/${project.mcVersion}").get().asFile
+        property 'forge.enabledGameTestNamespaces', 'okma_tests'
+        mods {
+            onekeyminer_addons { source sourceSets.main }
+            okma_tests { source sourceSets.gameTest }
+        }
+    }
+}

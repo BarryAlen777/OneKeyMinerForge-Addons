@@ -4,9 +4,7 @@ import cn.blockforge.generated.modad7bbe58.Config;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -35,10 +33,7 @@ public final class ChainScanner {
     private static String shapeKey;
     private static BlockState originState;
 
-    private static final long[] SCAN_QUEUE = new long[HARD_CAP + 32];
-    private static final long[] SCAN_KEYS = new long[HARD_CAP];
-    private static final LongSet SCAN_VISITED = new LongSet();
-    private static final BlockPos.MutableBlockPos SCAN_POS = new BlockPos.MutableBlockPos();
+    private static final LocalScan LOCAL_SCAN = new LocalScan();
 
     private ChainScanner() { }
 
@@ -177,40 +172,11 @@ public final class ChainScanner {
     }
 
     private static List<BlockPos> scan(Minecraft mc, BlockPos root, boolean interact) {
-        Level level = mc.level;
-        BlockState origin = level.getBlockState(root);
-        if (origin.isAir() || (interact && !isInteractable(origin))) return List.of();
-        Block expected = origin.getBlock();
         ChainPositionBridge.MainPolicy policy = Config.FOLLOW_MAIN_MOD.get() ? ChainPositionBridge.policy() : null;
-        int max = Math.min(HARD_CAP, policy == null ? Config.MAX_CHAIN_BLOCKS.get() : policy.maxBlocks());
+        int max = policy == null ? Config.MAX_CHAIN_BLOCKS.get() : policy.maxBlocks();
         int depth = Math.min(MAX_SCAN_DEPTH, policy == null ? Config.MAX_CHAIN_DEPTH.get() : policy.maxDistance());
         boolean diagonal = policy == null ? Config.DIAGONAL_CHAINING.get() : policy.allowDiagonal();
-        final int rootX = root.getX(), rootY = root.getY(), rootZ = root.getZ();
-        final int neighbourCount = diagonal ? FloodFillCore.NX.length : 6;
-        int found = FloodFillCore.floodFill(rootX, rootY, rootZ, max, depth, neighbourCount,
-                (x, y, z) -> {
-                    SCAN_POS.set(x, y, z);
-                    if (!level.hasChunkAt(SCAN_POS)) return false;
-                    BlockState state = level.getBlockState(SCAN_POS);
-                    if (state.isAir() || state.getBlock() != expected) return false;
-                    return !interact || isInteractable(state);
-                },
-                SCAN_QUEUE, SCAN_VISITED, SCAN_KEYS);
-        if (found <= 0) return List.of();
-        List<BlockPos> out = new ArrayList<>(found);
-        for (int i = 0; i < found; i++) {
-            long key = SCAN_KEYS[i];
-            out.add(new BlockPos(PackedPos.unpackX(key), PackedPos.unpackY(key), PackedPos.unpackZ(key)));
-        }
-        return Collections.unmodifiableList(out);
-    }
-
-    private static boolean isInteractable(BlockState state) {
-        var id = BuiltInRegistries.BLOCK.getKey(state.getBlock());
-        String path = id == null ? "" : id.getPath();
-        return state.hasBlockEntity() || path.endsWith("door") || path.endsWith("trapdoor")
-                || path.endsWith("gate") || path.endsWith("button") || path.endsWith("lever")
-                || path.endsWith("chest") || path.endsWith("barrel") || path.endsWith("furnace");
+        return LOCAL_SCAN.scan(mc.level, root, interact, max, depth, diagonal);
     }
 
     private static void clearGroup() {

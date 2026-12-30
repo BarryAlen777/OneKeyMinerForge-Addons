@@ -49,7 +49,7 @@ subprojects { platform ->
         resources.srcDir rootProject.file('common/src/main/resources')
     }
     tasks.named('jar') { from rootProject.file('LICENSE') }
-    tasks.named('check') { dependsOn ':common:runRegressionTests' }
+    tasks.named('check') { dependsOn ':common:runRegressionTests', 'runGameTestServer' }
     def artifactTask = name == 'fabric' ? 'remapJar' : 'jar'
     collectJars.configure {
         dependsOn platform.tasks.named('build')
@@ -67,5 +67,30 @@ subprojects { platform ->
         inputs.properties props
         filteringCharset = 'UTF-8'
         filesMatching(['META-INF/*.toml', 'fabric.mod.json']) { expand props }
+    }
+
+    sourceSets {
+        gameTest {
+            java.srcDir rootProject.file('common/src/gameTest/java')
+            compileClasspath += main.output + main.compileClasspath
+            runtimeClasspath += main.runtimeClasspath
+        }
+    }
+    tasks.matching { it.name == 'runGameTestServer' }.configureEach {
+        dependsOn gameTestClasses
+        def report = layout.buildDirectory.file("gameTest/${platform.mcVersion}/report.xml").get().asFile
+        doFirst {
+            report.parentFile.mkdirs()
+            java.nio.file.Files.deleteIfExists(report.toPath())
+        }
+        doLast {
+            if (!report.isFile()) throw new GradleException("Missing GameTest report: ${report}")
+            def cases = new groovy.xml.XmlSlurper().parse(report).depthFirst().findAll { it.name() == 'testcase' }
+            def names = cases.collect { it.@name.text().toLowerCase(Locale.ROOT).tokenize(':.').last() }
+            def missing = ['connected', 'diagonal', 'limits', 'interaction'] - names
+            if (missing || cases.any { it.failure.size() || it.error.size() || it.skipped.size() })
+                throw new GradleException("GameTest verification failed. Missing: ${missing}. See ${report}")
+            logger.lifecycle("${platform.name} ${platform.mcVersion} GameTests passed: ${names}")
+        }
     }
 }

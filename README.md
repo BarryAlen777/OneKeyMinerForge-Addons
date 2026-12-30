@@ -34,6 +34,19 @@
 
 Fabric 配置写入 `config/onekeyminer_addons.properties`。下文的撤回功能与快捷键仅适用于 Forge 和 NeoForge。
 
+### GameTest
+
+`check` 和 `build` 会运行所选加载器的 GameTest。首次运行需要下载游戏依赖。也可单独执行以下两条命令覆盖全部四个目标。
+
+```sh
+./gradlew runGameTestServer
+./gradlew "-Ploaders=neoforge" "-Pneo_mc=1.21.11" runGameTestServer
+```
+
+报告保存在 `<加载器>/build/gameTest/<Minecraft 版本>/report.xml`。四项测试在游戏世界内验证连通方块与合并轮廓、斜向连接、数量和距离上限、交互目标过滤。缺少报告、漏跑用例、跳过或失败都会阻断构建。
+
+Fabric 正式模组仅在客户端加载，测试服务器通过独立测试模组加载生产代码中的扫描和轮廓类。这组测试不覆盖客户端渲染、按键、OKM 联动或联机撤回。
+
 ## 功能
 
 ### 连锁可视化
