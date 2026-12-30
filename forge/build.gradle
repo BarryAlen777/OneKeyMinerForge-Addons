@@ -1,0 +1,31 @@
+plugins { id 'net.minecraftforge.gradle' version '6.0.54' }
+minecraft { mappings channel: 'official', version: mcVersion }
+repositories {
+    maven {
+        url = 'https://libraries.minecraft.net/'
+        content { includeGroup 'com.mojang' }
+    }
+    mavenCentral()
+}
+dependencies { minecraft "net.minecraftforge:forge:${mcVersion}-53.1.16" }
+jar {
+    manifest.attributes('MixinConfigs': 'onekeyminer_addons.mixins.json')
+}
+
+processGameTestResources {
+    from(rootProject.file('common/src/gameTest/arena.nbt')) { into 'data/okma_tests/structure' }
+}
+minecraft.runs {
+    gameTestServer {
+        workingDirectory layout.buildDirectory.dir("gameTest/${project.mcVersion}").get().asFile
+        mods {
+            onekeyminer_addons { source sourceSets.main }
+            okma_tests { source sourceSets.gameTest }
+        }
+    }
+}
+
+// Forge scans each exploded mod from one directory.
+[sourceSets.main, sourceSets.gameTest].each { source ->
+    source.output.resourcesDir = source.java.destinationDirectory.get().asFile
+}
