@@ -6,46 +6,20 @@
 - 默认设置键 **N** 打开配置页；按住 **V** 显示交互连锁预览。
 - 装了主模组（1.6.8+）时直接显示它算出的真实连锁列表：数量、距离、斜向自动跟随，连服务端下发的策略也一样跟随。预览无法接入时使用本地预判；大范围预览会自动改用统一外轮廓以减轻渲染负担。
 
-## 构建与平台支持
+## Minecraft 1.21.7
 
-同一工作区使用 Gradle 8.14 Wrapper。请安装 JDK 17 和 21，用 JDK 21 运行 Gradle。默认构建以下三个独立的 JAR，按游戏版本和加载器选择一个安装。
-
-| 加载器 | Minecraft | 构建依赖 | 功能 |
-| --- | --- | --- | --- |
-| Fabric | 1.20.1 | Loader 0.15.11、Fabric API 0.92.2 | 客户端预览、HUD、设置、滚轮与音效，需要 Fabric API |
-| Forge | 1.20.1 | Forge 47.4.0 | 客户端功能与服务端撤回 |
-| NeoForge | 1.21.1（默认）或 1.21.11 | NeoForge 21.1.244 或 21.11.45 | 客户端功能与服务端撤回 |
-
-在仓库根目录执行，Windows PowerShell 下将 `./gradlew` 换成 `.\gradlew.bat`。
+本分支构建 neoforge。使用 JDK 21 运行 Gradle，游戏编译和测试使用 JDK 21。
+Windows PowerShell 使用 `.\gradlew.bat`，其他系统使用 `./gradlew`。
 
 ```sh
-# 构建默认三端，将本次成品汇总到 build/libs
 ./gradlew build
-
-# 只构建指定平台
-./gradlew "-Ploaders=fabric,forge" build
-./gradlew "-Ploaders=neoforge" "-Pneo_mc=1.21.11" build
-
-# 只运行五组纯 Java 回归测试，无需加载 Minecraft 插件
+./gradlew runGameTestServer
 ./gradlew -Ploaders=common :common:runRegressionTests
 ```
 
-`common/src/main` 存放共用扫描、轮廓、OKM 桥接和语言资源。Fabric 与 Forge 共用 `common/1.20.1` 的渲染和设置界面，Forge 与 NeoForge 共用 `common/undo` 的挖掘事件桥接。各平台单独处理入口、配置、事件及打包。NeoForge 两个版本的差异放在对应版本目录。
-
-Fabric 配置写入 `config/onekeyminer_addons.properties`。下文的撤回功能与快捷键仅适用于 Forge 和 NeoForge。
-
-### GameTest
-
-`check` 和 `build` 会运行所选加载器的 GameTest。首次运行需要下载游戏依赖。也可单独执行以下两条命令覆盖全部四个目标。
-
-```sh
-./gradlew runGameTestServer
-./gradlew "-Ploaders=neoforge" "-Pneo_mc=1.21.11" runGameTestServer
-```
-
-报告保存在 `<加载器>/build/gameTest/<Minecraft 版本>/report.xml`。四项测试在游戏世界内验证连通方块与合并轮廓、斜向连接、数量和距离上限、交互目标过滤。缺少报告、漏跑用例、跳过或失败都会阻断构建。
-
-Fabric 正式模组仅在客户端加载，测试服务器通过独立测试模组加载生产代码中的扫描和轮廓类。这组测试不覆盖客户端渲染、按键、OKM 联动或联机撤回。
+构建产物位于 `build/libs`。构建会执行纯 Java 回归和游戏内测试。
+GameTest 报告位于 `<加载器>/build/gameTest/1.21.7/report.xml`，覆盖扫描、轮廓、斜向连接、数量及距离限制和交互过滤。
+客户端渲染、按键、OKM 联动与撤回需另行在游戏内验证。
 
 ## 功能
 
