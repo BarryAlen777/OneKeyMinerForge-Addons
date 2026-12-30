@@ -1,19 +1,21 @@
 {
   "schemaVersion": 1,
-  "id": "${mod_id}",
-  "version": "${mod_version}",
-  "name": "${mod_name}",
-  "license": "${mod_license}",
-  "authors": ["BarryAlen777"],
+  "id": "onekeyminer_addons",
+  "version": "2.0.0",
+  "name": "OneKeyMiner Addons",
   "environment": "client",
-  "entrypoints": { "client": ["cn.blockforge.generated.modad7bbe58.client.FabricClient"] },
-  "accessWidener": "onekeyminer_addons.accesswidener",
-  "mixins": ["onekeyminer_addons.fabric.mixins.json"],
-  "depends": {
-    "minecraft": "${minecraft_version}",
-    "java": ">=17",
-    "fabricloader": ">=0.15.11",
-    "fabric-api": "*"
+  "entrypoints": {
+    "client": [
+      "cn.blockforge.generated.modad7bbe58.client.FabricClient"
+    ]
   },
-  "suggests": { "onekeyminer": "*" }
+  "depends": {
+    "minecraft": "1.12.2",
+    "fabricloader": ">=0.15.11",
+    "legacy-fabric-api": "*",
+    "onekeyminer": "*"
+  },
+  "mixins": [
+    "addons.mixins.json"
+  ]
 }

@@ -1,0 +1,11 @@
+{
+  "required": true,
+  "package": "cn.blockforge.generated.modad7bbe58.client",
+  "compatibilityLevel": "JAVA_8",
+  "client": [
+    "WorldMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

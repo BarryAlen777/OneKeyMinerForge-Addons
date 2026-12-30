@@ -1,83 +1,37 @@
 plugins { id 'base' }
 
-allprojects {
-    group = 'cn.blockforge.generated.modad7bbe58'
-    tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
-}
-
-def collectJars = tasks.register('collectJars', Sync) {
+def bundle = tasks.register('collectJars', Sync) {
+    dependsOn ':common:runRegressionTests', ':fabric:build'
+    from project(':fabric').layout.buildDirectory.dir('libs')
+    from file('forge/build/libs')
+    include 'OneKeyMiner-Addons-*.jar'
+    exclude '*-dev.jar', '*-sources.jar'
     into layout.buildDirectory.dir('libs')
     doLast {
-        def descriptors = [fabric: 'fabric.mod.json', forge: 'META-INF/mods.toml',
-                           neoforge: 'META-INF/neoforge.mods.toml']
-        destinationDir.eachFileMatch(~/.*\.jar/) { jar ->
-            def loader = descriptors.keySet().find { jar.name.startsWith("OneKeyMiner-Addons-${it}-") }
+        ['fabric', 'forge'].each { loader ->
+            def jar = new File(destinationDir, "OneKeyMiner-Addons-${loader}-${mcVersion}-2.0.0.jar")
             new java.util.zip.ZipFile(jar).withCloseable { zip ->
-                def found = descriptors.values().findAll { zip.getEntry(it) != null }
-                if (found != [descriptors[loader]]) throw new GradleException("Unexpected descriptors in ${jar.name}: ${found}")
-                ['en_us', 'zh_cn'].each { lang ->
-                    if (!zip.getEntry("assets/${mod_id}/lang/${lang}.json"))
-                        throw new GradleException("Missing ${lang} translations in ${jar.name}")
-                }
+                if (!zip.getEntry('cn/blockforge/generated/modad7bbe58/client/LegacyPreview.class'))
+                    throw new GradleException("Missing preview classes in $jar")
             }
         }
     }
 }
-tasks.named('build') { dependsOn collectJars }
+build.dependsOn bundle
 
-subprojects { platform ->
-    if (name == 'common') return
-    apply plugin: 'java'
-    version = modVersion
-    java.toolchain.languageVersion = JavaLanguageVersion.of(javaVersion as int)
-    sourceSets.main {
-        java.srcDir rootProject.file('common/src/main/java')
-        if (platform.name != 'fabric') java.srcDir rootProject.file('common/undo/src/main/java')
-        resources.srcDir rootProject.file('common/src/main/resources')
-    }
-    tasks.named('jar') { from rootProject.file('LICENSE') }
-    tasks.named('check') { dependsOn ':common:runRegressionTests', 'runGameTestServer' }
-    def artifactTask = name == 'fabric' ? 'remapJar' : 'jar'
-    collectJars.configure {
-        dependsOn platform.tasks.named('build')
-        if (platform.name == 'forge') dependsOn ':forge:reobfJar'
-        from platform.tasks.named(artifactTask).flatMap { it.archiveFile }
-    }
-    rootProject.tasks.named('clean') { dependsOn platform.tasks.named('clean') }
-
-    base.archivesName = "OneKeyMiner-Addons-${platform.name}-${mcVersion}"
-    def props = [mod_id: mod_id, mod_name: '一键连锁附加', mod_license: 'MIT',
-                 mod_version: version.toString().replaceFirst(/-r[0-9]+$/, ''),
-                 minecraft_version: mcVersion, minecraft_version_range: "[${mcVersion}]",
-                 loader_version_range: '[1,)']
-    processResources {
-        inputs.properties props
-        filteringCharset = 'UTF-8'
-        filesMatching(['META-INF/*.toml', 'fabric.mod.json']) { expand props }
-    }
-
-    sourceSets {
-        gameTest {
-            java.srcDir rootProject.file('common/src/gameTest/java')
-            compileClasspath += main.output + main.compileClasspath
-            runtimeClasspath += main.runtimeClasspath
-        }
-    }
-    tasks.matching { it.name == 'runGameTestServer' }.configureEach {
-        dependsOn gameTestClasses
-        def report = layout.buildDirectory.file("gameTest/${platform.mcVersion}/report.xml").get().asFile
-        doFirst {
-            report.parentFile.mkdirs()
-            java.nio.file.Files.deleteIfExists(report.toPath())
-        }
-        doLast {
-            if (!report.isFile()) throw new GradleException("Missing GameTest report: ${report}")
-            def cases = new groovy.xml.XmlSlurper().parse(report).depthFirst().findAll { it.name() == 'testcase' }
-            def names = cases.collect { it.@name.text().toLowerCase(Locale.ROOT).tokenize(':.').last() }
-            def missing = ['connected', 'diagonal', 'limits', 'interaction'] - names
-            if (missing || cases.any { it.failure.size() || it.error.size() || it.skipped.size() })
-                throw new GradleException("GameTest verification failed. Missing: ${missing}. See ${report}")
-            logger.lifecycle("${platform.name} ${platform.mcVersion} GameTests passed: ${names}")
-        }
-    }
+// ForgeGradle 3 requires a separate Gradle 4.9 JVM.
+apply plugin: "java-base"
+def java8 = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(8) }
+def forgeBuild = tasks.register('forgeBuild', JavaExec) {
+    javaLauncher = java8
+    workingDir file('forge')
+    classpath = files('forge/gradle/wrapper/gradle-wrapper.jar')
+    mainClass = 'org.gradle.wrapper.GradleWrapperMain'
+    args 'build', '--no-daemon'
+    if (gradle.startParameter.offline) args '--offline'
+    environment 'JAVA_HOME', java8.get().metadata.installationPath.asFile
 }
+bundle.configure { dependsOn forgeBuild }
+
+clean { delete file('forge/build') }
+forgeBuild.configure { mustRunAfter clean }
