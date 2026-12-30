@@ -19,7 +19,7 @@ public final class PreviewTests {
         test.setBlock(ROOT.east(3), Blocks.IRON_ORE);
         var result = expect(test, false, 16, 8, false, ROOT, ROOT.east());
         var outline = MergedOutline.get(result);
-        if (outline.core().length != 12 * 6) test.fail("Adjacent cubes must merge into a 12-edge outline");
+        if (outline.core().length != 12 * 6) test.fail(net.minecraft.network.chat.Component.literal("Adjacent cubes must merge into a 12-edge outline"));
         test.setBlock(ROOT.east(), Blocks.AIR);
         expect(test, false, 16, 8, false, ROOT);
         test.succeed();
@@ -58,7 +58,7 @@ public final class PreviewTests {
         var actual = SCANNER.scan(test.getLevel(), test.absolutePos(ROOT), interact, max, depth, diagonal);
         var positions = List.of(expected).stream().map(test::absolutePos).toList();
         if (actual.size() != positions.size() || !actual.containsAll(positions))
-            test.fail("Expected " + positions + " but found " + actual);
+            test.fail(net.minecraft.network.chat.Component.literal("Expected " + positions + " but found " + actual));
         return actual;
     }
 }
