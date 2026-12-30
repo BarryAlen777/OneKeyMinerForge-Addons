@@ -8,7 +8,7 @@
 
 ## Minecraft 26.4
 
-本分支构建 neoforge。使用 JDK 25 运行 Gradle，游戏编译和测试使用 JDK 25。
+本分支构建 Fabric、Forge 和 NeoForge。Fabric 仅含客户端功能，Forge 和 NeoForge 另支持服务端撤回。使用 JDK 25 运行 Gradle，游戏编译和测试使用 JDK 25。
 Windows PowerShell 使用 `.\gradlew.bat`，其他系统使用 `./gradlew`。
 
 ```sh
