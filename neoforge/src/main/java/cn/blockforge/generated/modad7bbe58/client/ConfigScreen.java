@@ -277,7 +277,7 @@ public final class ConfigScreen extends Screen {
             for (int i = 0; i < 3; i++, y += 48) {
                 graphics.drawString(font, Component.translatable(groups[i]), center - 155, y - 12, 0xB0B0B0);
                 graphics.fill(center + 2, y - 13, center + 70, y - 2, swatches[i]);
-                graphics.renderOutline(center + 2, y - 13, 68, 12, 0x80000000);
+                graphics.submitOutline(center + 2, y - 13, 68, 12, 0x80000000);
                 // #AARRGGBB next to the swatch: the TOML stores the same value as a signed
                 // int (white shows as -1), so without this the file and the screen never
                 // looked like the same colour (audit P2).
