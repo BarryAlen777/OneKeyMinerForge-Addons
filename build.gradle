@@ -33,11 +33,14 @@ subprojects { platform ->
     sourceSets.main {
         java.srcDir rootProject.file('common/src/main/java')
         if (platform.name != 'fabric') java.srcDir rootProject.file('common/undo/src/main/java')
+        if (platform.name == 'fabric') {
+            java.srcDir rootProject.file('common/visual/src/main/java')
+        }
         resources.srcDir rootProject.file('common/src/main/resources')
     }
     tasks.named('jar') { from rootProject.file('LICENSE') }
     tasks.named('check') { dependsOn ':common:runRegressionTests', 'runGameTestServer' }
-    def artifactTask = 'jar'
+    def artifactTask = name == 'fabric' ? 'remapJar' : 'jar'
     collectJars.configure {
         dependsOn platform.tasks.named('build')
         from platform.tasks.named(artifactTask).flatMap { it.archiveFile }
