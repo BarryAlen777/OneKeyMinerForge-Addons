@@ -63,7 +63,7 @@ subprojects { platform ->
             runtimeClasspath += main.runtimeClasspath
         }
     }
-    tasks.matching { it.name == 'runGameTestServer' }.configureEach {
+    tasks.matching { it.name == (platform.name == 'forge' ? 'runServer' : 'runGameTestServer') }.configureEach {
         dependsOn gameTestClasses
         def report = layout.buildDirectory.file("gameTest/${platform.mcVersion}/report.xml").get().asFile
         doFirst {

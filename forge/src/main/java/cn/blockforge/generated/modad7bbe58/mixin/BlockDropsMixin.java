@@ -20,15 +20,16 @@ import java.util.function.Consumer;
 
 @Mixin(Block.class)
 abstract class BlockDropsMixin {
-    // The boolean overload is added by Forge, so its name and List.forEach need no remapping.
-    @Redirect(method = "dropResources(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/entity/BlockEntity;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/item/ItemStack;Z)V",
+    // Forge 1.18 uses SRG names in production and Mojang names in development.
+    @Redirect(method = {"dropResources(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/entity/BlockEntity;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/item/ItemStack;)V",
+            "m_49881_(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/entity/BlockEntity;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/item/ItemStack;)V"},
             at = @At(value = "INVOKE", target = "Ljava/util/List;forEach(Ljava/util/function/Consumer;)V"),
             remap = false, require = 1)
     private static void okma$rememberPlayerDrops(List<ItemStack> drops, Consumer<ItemStack> spawn,
                                                BlockState state, Level level, BlockPos pos, BlockEntity blockEntity,
-                                               Entity breaker, ItemStack tool, boolean dropExperience) {
+                                               Entity breaker, ItemStack tool) {
         // Use the already rolled and Forge-modified loot. Do not change the list or the normal spawning path.
-        if (!dropExperience && blockEntity == null && level instanceof ServerLevel serverLevel
+        if (blockEntity == null && level instanceof ServerLevel serverLevel
                 && breaker instanceof ServerPlayer player && !level.restoringBlockSnapshots
                 && level.getGameRules().getBoolean(GameRules.RULE_DOBLOCKDROPS)) {
             ChainUndo.observeDrops(player, serverLevel, pos, state, drops);

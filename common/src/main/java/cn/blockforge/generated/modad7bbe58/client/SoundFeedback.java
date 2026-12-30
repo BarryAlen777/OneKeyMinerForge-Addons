@@ -50,12 +50,12 @@ final class SoundFeedback {
         if (sequenceIndex < sequenceTotal) {
             int semitones = sequenceIndex / 5;
             float pitch = (float) (0.88D * Math.pow(2.0D, semitones / 12.0D));
-            mc.player.playSound(SoundEvents.NOTE_BLOCK_HARP.value(), volume, pitch);
+            mc.player.playSound(SoundEvents.NOTE_BLOCK_HARP, volume, pitch);
             sequenceIndex++;
             waitTicks = Math.max(1, 25 / Math.max(1, sequenceTotal));
         }
         if (sequenceIndex >= sequenceTotal) {
-            mc.player.playSound(SoundEvents.NOTE_BLOCK_PLING.value(), volume * 0.8F, 1.15F);
+            mc.player.playSound(SoundEvents.NOTE_BLOCK_PLING, volume * 0.8F, 1.15F);
             reset();
         }
     }

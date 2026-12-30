@@ -12,7 +12,7 @@ public final class HudOverlay {
 
     private HudOverlay() { }
 
-    public static void render(net.minecraft.client.gui.GuiGraphics graphics) {
+    public static void render(com.mojang.blaze3d.vertex.PoseStack graphics) {
         if (!Config.SHOW_HUD.get()) return;
         // One box per preview block; the number quoted excludes the block under the crosshair,
         // matching the main mod's own panel so both read the same value.
@@ -36,12 +36,12 @@ public final class HudOverlay {
         Component text;
         if (!key.equals(cachedKey)) {
             if (shapeKey != null) {
-                text = Component.translatable("hud.onekeyminer_addons.chain_count_shape",
-                        count, Component.translatable(shapeKey));
+                text = new net.minecraft.network.chat.TranslatableComponent("hud.onekeyminer_addons.chain_count_shape",
+                        count, new net.minecraft.network.chat.TranslatableComponent(shapeKey));
             } else if (estimated) {
-                text = Component.translatable("hud.onekeyminer_addons.chain_count_estimate", count);
+                text = new net.minecraft.network.chat.TranslatableComponent("hud.onekeyminer_addons.chain_count_estimate", count);
             } else {
-                text = Component.translatable("hud.onekeyminer_addons.chain_count", count);
+                text = new net.minecraft.network.chat.TranslatableComponent("hud.onekeyminer_addons.chain_count", count);
             }
             cachedKey = key;
             cachedText = text;
@@ -50,7 +50,7 @@ public final class HudOverlay {
         }
         int width = mc.font.width(text);
         int bgAlpha = 0x99000000;
-        graphics.fill(x - 3, y - 2, x + width + 3, y + 11, bgAlpha);
-        graphics.drawString(mc.font, text, x, y, interaction ? 0xFF80D8FF : 0xFFB5FFC8, true);
+        net.minecraft.client.gui.GuiComponent.fill(graphics, x - 3, y - 2, x + width + 3, y + 11, bgAlpha);
+        mc.font.drawShadow(graphics, text, x, y, interaction ? 0xFF80D8FF : 0xFFB5FFC8);
     }
 }

@@ -1,22 +1,32 @@
 plugins { id 'net.minecraftforge.gradle' version '6.0.54' }
 minecraft { mappings channel: 'official', version: mcVersion }
-repositories { mavenCentral() }
-dependencies { minecraft "net.minecraftforge:forge:${mcVersion}-47.4.0" }
+repositories {
+    maven { url = 'https://libraries.minecraft.net/'; content { includeGroup 'com.mojang' } }
+    mavenCentral()
+}
+dependencies { minecraft "net.minecraftforge:forge:${mcVersion}-39.0.45" }
 jar {
     manifest.attributes('MixinConfigs': 'onekeyminer_addons.mixins.json')
     finalizedBy 'reobfJar'
 }
 
 processGameTestResources {
-    from(rootProject.file('common/src/gameTest/arena.nbt')) { into 'data/okma_tests/structures' }
+    from(rootProject.file('common/src/gameTest/arena.nbt')) { into 'data/minecraft/structures' }
 }
 minecraft.runs {
-    gameTestServer {
+    server {
         workingDirectory layout.buildDirectory.dir("gameTest/${project.mcVersion}").get().asFile
-        property 'forge.enabledGameTestNamespaces', 'okma_tests'
+        args '--mixin.config', 'okma_tests.mixins.json'
         mods {
             onekeyminer_addons { source sourceSets.main }
             okma_tests { source sourceSets.gameTest }
         }
     }
+}
+
+tasks.register('runGameTestServer') {
+    dependsOn 'runServer'
+}
+tasks.matching { it.name == 'runServer' }.configureEach {
+    dependsOn gameTestClasses
 }

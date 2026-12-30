@@ -1,7 +1,7 @@
 package cn.blockforge.generated.modad7bbe58.client;
 
 import cn.blockforge.generated.modad7bbe58.Config;
-import net.minecraft.client.gui.GuiGraphics;
+import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
@@ -23,7 +23,7 @@ public final class ConfigScreen extends Screen {
     private int mineR, mineG, mineB, mineA, interR, interG, interB, interA, sheepR0, sheepG0, sheepB0, sheepA0;
 
     public ConfigScreen(Screen parent) {
-        super(Component.translatable("screen.onekeyminer_addons.title"));
+        super(new net.minecraft.network.chat.TranslatableComponent("screen.onekeyminer_addons.title"));
         this.parent = parent;
         showMining = Config.SHOW_MINING.get();
         showInteraction = Config.SHOW_INTERACTION.get();
@@ -56,14 +56,10 @@ public final class ConfigScreen extends Screen {
     @Override
     protected void init() {
         int center = width / 2;
-        addRenderableWidget(Button.builder(Component.translatable("screen.onekeyminer_addons.tab.highlight"), b -> select(0))
-                .bounds(center - 155, 30, 76, 20).build());
-        addRenderableWidget(Button.builder(Component.translatable("screen.onekeyminer_addons.tab.colors"), b -> select(1))
-                .bounds(center - 77, 30, 76, 20).build());
-        addRenderableWidget(Button.builder(Component.translatable("screen.onekeyminer_addons.tab.lines"), b -> select(2))
-                .bounds(center + 1, 30, 76, 20).build());
-        addRenderableWidget(Button.builder(Component.translatable("screen.onekeyminer_addons.tab.hud"), b -> select(3))
-                .bounds(center + 79, 30, 76, 20).build());
+        addRenderableWidget(new Button(center - 155, 30, 76, 20, new net.minecraft.network.chat.TranslatableComponent("screen.onekeyminer_addons.tab.highlight"), b -> select(0)));
+        addRenderableWidget(new Button(center - 77, 30, 76, 20, new net.minecraft.network.chat.TranslatableComponent("screen.onekeyminer_addons.tab.colors"), b -> select(1)));
+        addRenderableWidget(new Button(center + 1, 30, 76, 20, new net.minecraft.network.chat.TranslatableComponent("screen.onekeyminer_addons.tab.lines"), b -> select(2)));
+        addRenderableWidget(new Button(center + 79, 30, 76, 20, new net.minecraft.network.chat.TranslatableComponent("screen.onekeyminer_addons.tab.hud"), b -> select(3)));
 
         // r18: the Highlight page needs title + tabs + six control rows + up to two live-hint
         // lines above the Done row. At the common 240-px GUI height the fixed 24-px rows
@@ -134,33 +130,31 @@ public final class ConfigScreen extends Screen {
             }
         }
 
-        addRenderableWidget(Button.builder(Component.translatable("gui.done"), b -> saveAndClose())
-                .bounds(center - 105, height - 34, 100, 20).build());
-        addRenderableWidget(Button.builder(Component.translatable("gui.cancel"), b -> onClose())
-                .bounds(center + 5, height - 34, 100, 20).build());
+        addRenderableWidget(new Button(center - 105, height - 34, 100, 20, new net.minecraft.network.chat.TranslatableComponent("gui.done"), b -> saveAndClose()));
+        addRenderableWidget(new Button(center + 5, height - 34, 100, 20, new net.minecraft.network.chat.TranslatableComponent("gui.cancel"), b -> onClose()));
     }
 
     private void select(int next) {
         if (category == next) return;
         category = next;
-        rebuildWidgets();
+        init(minecraft, width, height);
     }
 
     private void toggle(int x, int y, String key, Supplier<Boolean> getter, Consumer<Boolean> setter) {
-        Button button = Button.builder(toggleMessage(key, getter.get()), b -> {
+        Button button = new Button(x, y, 150, 20, toggleMessage(key, getter.get()), b -> {
             setter.accept(!getter.get());
             b.setMessage(toggleMessage(key, getter.get()));
-        }).bounds(x, y, 150, 20).build();
+        });
         addRenderableWidget(button);
     }
 
     private Component toggleMessage(String key, boolean enabled) {
-        return Component.translatable(key).append(enabled ? Component.literal("  ✓") : Component.literal("  —"));
+        return new net.minecraft.network.chat.TranslatableComponent(key).append(enabled ? new net.minecraft.network.chat.TextComponent("  ✓") : new net.minecraft.network.chat.TextComponent("  —"));
     }
 
     private void slider(int x, int y, int w, String key, double initial, double min, double max,
                         Consumer<Double> changed, int decimals) {
-        addRenderableWidget(new ValueSlider(x, y, w, 20, Component.translatable(key), initial, min, max, changed, decimals));
+        addRenderableWidget(new ValueSlider(x, y, w, 20, new net.minecraft.network.chat.TranslatableComponent(key), initial, min, max, changed, decimals));
     }
 
     /**
@@ -178,7 +172,7 @@ public final class ConfigScreen extends Screen {
                 idx = i;
             }
         }
-        addRenderableWidget(new StepSlider(x, y, w, 20, Component.translatable(key), steps, current, idx, changed));
+        addRenderableWidget(new StepSlider(x, y, w, 20, new net.minecraft.network.chat.TranslatableComponent(key), steps, current, idx, changed));
     }
 
     private static final int[] BLOCK_LIMIT_STEPS = {2, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096};
@@ -194,14 +188,14 @@ public final class ConfigScreen extends Screen {
         byteChannel(x + step, y, "G", g, setG);
         byteChannel(x + step * 2, y, "B", b, setB);
         byteChannel(x + step * 3, y, "A", a, setA);
-        addRenderableWidget(Button.builder(Component.literal("\u21BA"), btn -> {
+        addRenderableWidget(new Button(x + step * 4, y, 24, 20, new net.minecraft.network.chat.TextComponent("\u21BA"), btn -> {
             resetToDefault.run();
-            rebuildWidgets(); // sliders must re-read the restored channels
-        }).bounds(x + step * 4, y, 24, 20).build());
+            init(minecraft, width, height); // sliders must re-read the restored channels
+        }));
     }
 
     private void byteChannel(int x, int y, String label, int current, Consumer<Integer> changed) {
-        addRenderableWidget(new ValueSlider(x, y, 68, 20, Component.literal(label), current, 0, 255,
+        addRenderableWidget(new ValueSlider(x, y, 68, 20, new net.minecraft.network.chat.TextComponent(label), current, 0, 255,
                 v -> changed.accept((int) Math.round(v)), 0));
     }
 
@@ -253,18 +247,18 @@ public final class ConfigScreen extends Screen {
     }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+    public void render(PoseStack graphics, int mouseX, int mouseY, float partialTick) {
         renderBackground(graphics);
-        graphics.drawCenteredString(font, title, width / 2, 10, 0xFFFFFF);
+        drawCenteredString(graphics, font, title, width / 2, 10, 0xFFFFFF);
         Component subtitle;
         if (category == 0) {
-            subtitle = Component.translatable(ChainPositionBridge.isMainModPresent()
+            subtitle = new net.minecraft.network.chat.TranslatableComponent(ChainPositionBridge.isMainModPresent()
                     ? "screen.onekeyminer_addons.subtitle.main_found"
                     : "screen.onekeyminer_addons.subtitle.standalone");
         } else if (category == 1) {
-            subtitle = Component.translatable("screen.onekeyminer_addons.subtitle.colors");
+            subtitle = new net.minecraft.network.chat.TranslatableComponent("screen.onekeyminer_addons.subtitle.colors");
         } else {
-            subtitle = Component.translatable("screen.onekeyminer_addons.subtitle");
+            subtitle = new net.minecraft.network.chat.TranslatableComponent("screen.onekeyminer_addons.subtitle");
         }
         if (category == 1) {
             int center = width / 2;
@@ -275,13 +269,16 @@ public final class ConfigScreen extends Screen {
                     (sheepA0 << 24) | (sheepR0 << 16) | (sheepG0 << 8) | sheepB0};
             int y = 64;
             for (int i = 0; i < 3; i++, y += 48) {
-                graphics.drawString(font, Component.translatable(groups[i]), center - 155, y - 12, 0xB0B0B0);
-                graphics.fill(center + 2, y - 13, center + 70, y - 2, swatches[i]);
-                graphics.renderOutline(center + 2, y - 13, 68, 12, 0x80000000);
+                drawString(graphics, font, new net.minecraft.network.chat.TranslatableComponent(groups[i]), center - 155, y - 12, 0xB0B0B0);
+                fill(graphics, center + 2, y - 13, center + 70, y - 2, swatches[i]);
+                hLine(graphics, center + 2, center + 69, y - 13, 0x80000000);
+                hLine(graphics, center + 2, center + 69, y - 2, 0x80000000);
+                vLine(graphics, center + 2, y - 13, y - 2, 0x80000000);
+                vLine(graphics, center + 69, y - 13, y - 2, 0x80000000);
                 // #AARRGGBB next to the swatch: the TOML stores the same value as a signed
                 // int (white shows as -1), so without this the file and the screen never
                 // looked like the same colour (audit P2).
-                graphics.drawString(font, String.format(java.util.Locale.ROOT, "#%08X", swatches[i]),
+                drawString(graphics, font, String.format(java.util.Locale.ROOT, "#%08X", swatches[i]),
                         center + 74, y - 12, 0xB0B0B0);
             }
         }
@@ -296,14 +293,14 @@ public final class ConfigScreen extends Screen {
             if (followMain) {
                 ChainPositionBridge.MainPolicy policy = ChainPositionBridge.policy();
                 if (policy != null) {
-                    Component values = Component.translatable("screen.onekeyminer_addons.option.following_values",
+                    Component values = new net.minecraft.network.chat.TranslatableComponent("screen.onekeyminer_addons.option.following_values",
                             policy.maxBlocks(), policy.maxDistance(),
-                            Component.translatable(policy.allowDiagonal()
+                            new net.minecraft.network.chat.TranslatableComponent(policy.allowDiagonal()
                                     ? "screen.onekeyminer_addons.on" : "screen.onekeyminer_addons.off"))
-                            .append(Component.literal(" · ").append(Component.translatable(policy.fromServer()
+                            .append(new net.minecraft.network.chat.TextComponent(" · ").append(new net.minecraft.network.chat.TranslatableComponent(policy.fromServer()
                                     ? "screen.onekeyminer_addons.source_server"
                                     : "screen.onekeyminer_addons.source_local")));
-                    graphics.drawString(font, values, center - 155, yCur, 0xB7E4A0);
+                    drawString(graphics, font, values, center - 155, yCur, 0xB7E4A0);
                     valuesDrawn = true;
                     hintBottom = yCur + 10;
                     yCur += 12;
@@ -313,17 +310,17 @@ public final class ConfigScreen extends Screen {
                 // Compat mode falls back to vanilla RenderType.lines(), which always depth-tests -
                 // "through walls" genuinely cannot work there, so stop it failing silently.
                 if (yCur + 10 > height - 34) yCur = height - 44;
-                graphics.drawString(font, Component.translatable("screen.onekeyminer_addons.xray_needs_pipeline"),
+                drawString(graphics, font, new net.minecraft.network.chat.TranslatableComponent("screen.onekeyminer_addons.xray_needs_pipeline"),
                         center - 155, yCur, 0xFFB86E);
                 hintBottom = yCur + 10;
             }
         }
         if (category == 2) {
-            graphics.drawCenteredString(font, Component.translatable("screen.onekeyminer_addons.lines_hint"),
+            drawCenteredString(graphics, font, new net.minecraft.network.chat.TranslatableComponent("screen.onekeyminer_addons.lines_hint"),
                     width / 2, Math.min(128, height - 64), 0xA0A0A0);
         }
         if (hintBottom + 3 <= height - 55) {
-            graphics.drawCenteredString(font, subtitle, width / 2, height - 55,
+            drawCenteredString(graphics, font, subtitle, width / 2, height - 55,
                     ChainPositionBridge.isMainModPresent() && category == 0 ? 0x7FE380 : 0xA0A0A0);
         }
         super.render(graphics, mouseX, mouseY, partialTick);
@@ -340,7 +337,7 @@ public final class ConfigScreen extends Screen {
 
         private StepSlider(int x, int y, int width, int height, Component label,
                            int[] steps, int current, int index, Consumer<Integer> changed) {
-            super(x, y, width, height, Component.empty(), index / (double) (steps.length - 1));
+            super(x, y, width, height, net.minecraft.network.chat.TextComponent.EMPTY, index / (double) (steps.length - 1));
             this.label = label;
             this.steps = steps;
             this.changed = changed;
@@ -381,7 +378,7 @@ public final class ConfigScreen extends Screen {
 
         private ValueSlider(int x, int y, int width, int height, Component label, double current,
                             double min, double max, Consumer<Double> changed, int decimals) {
-            super(x, y, width, height, Component.empty(), (current - min) / (max - min));
+            super(x, y, width, height, net.minecraft.network.chat.TextComponent.EMPTY, (current - min) / (max - min));
             this.label = label;
             this.min = min;
             this.max = max;

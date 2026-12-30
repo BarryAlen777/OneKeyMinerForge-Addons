@@ -6,7 +6,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
+import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 import net.minecraftforge.client.settings.KeyConflictContext;
 import net.minecraftforge.client.settings.KeyModifier;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -46,7 +46,7 @@ public final class KeyBindings {
             inspectedMappings = mappings;
             chainKey = null;
             for (KeyMapping mapping : mappings) {
-                if ("key.onekeyminer.hold".equals(mapping.getName())) {
+                if ("key.onekeyminer.chain".equals(mapping.getName())) {
                     chainKey = mapping;
                     break;
                 }
@@ -60,9 +60,9 @@ public final class KeyBindings {
     }
 
     @SubscribeEvent
-    public static void register(RegisterKeyMappingsEvent event) {
-        event.register(SHOW_INTERACTION_KEY);
-        event.register(OPEN_CONFIG_KEY);
-        event.register(UNDO_KEY);
+    public static void register(FMLClientSetupEvent event) {
+        net.minecraftforge.client.ClientRegistry.registerKeyBinding(SHOW_INTERACTION_KEY);
+        net.minecraftforge.client.ClientRegistry.registerKeyBinding(OPEN_CONFIG_KEY);
+        net.minecraftforge.client.ClientRegistry.registerKeyBinding(UNDO_KEY);
     }
 }

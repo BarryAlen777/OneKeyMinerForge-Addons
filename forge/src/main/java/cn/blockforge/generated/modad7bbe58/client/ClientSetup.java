@@ -4,7 +4,7 @@ import cn.blockforge.generated.modad7bbe58.GeneratedMod;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.ConfigScreenHandler;
+import net.minecraftforge.client.ConfigGuiHandler;
 import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.ModLoadingContext;
 import net.minecraftforge.fml.common.Mod;
@@ -22,8 +22,8 @@ public final class ClientSetup {
     @SubscribeEvent
     public static void setup(FMLClientSetupEvent event) {
         event.enqueueWork(() -> ModLoadingContext.get().registerExtensionPoint(
-                ConfigScreenHandler.ConfigScreenFactory.class,
-                () -> new ConfigScreenHandler.ConfigScreenFactory(
+                ConfigGuiHandler.ConfigGuiFactory.class,
+                () -> new ConfigGuiHandler.ConfigGuiFactory(
                         (minecraft, parent) -> new ConfigScreen(parent))));
         boolean bridge = ChainPositionBridge.previewApiAttached();
         GeneratedMod.LOGGER.info("OneKeyMiner integration: {}", bridge
@@ -48,8 +48,8 @@ public final class ClientSetup {
         if (startupNoticeShown || mc.player == null) return;
         startupNoticeShown = true;
         if (!ChainPositionBridge.previewApiAttached() && ModList.get().isLoaded("onekeyminer")) {
-            mc.player.sendSystemMessage(
-                    Component.translatable("msg.onekeyminer_addons.main_mod_outdated"));
+            mc.player.displayClientMessage(
+                    new net.minecraft.network.chat.TranslatableComponent("msg.onekeyminer_addons.main_mod_outdated"), false);
         }
     }
 
