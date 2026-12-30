@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "cn.blockforge.generated.modad7bbe58.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "client": ["MouseHandlerMixin", "GuiMixin", "LevelRendererMixin"],
+  "injectors": { "defaultRequire": 1 }
+}

@@ -1,0 +1,69 @@
+plugins { id 'xyz.wagyourtail.unimined' version '1.4.2-SNAPSHOT' }
+
+repositories {
+    mavenCentral()
+    maven { url = 'https://repo.spongepowered.org/repository/maven-public'; content { includeGroup 'org.spongepowered' } }
+    maven { url = 'https://libraries.minecraft.net/' }
+}
+unimined.minecraft {
+    version project.mcVersion
+    mappings {
+        devNamespace 'official'
+        devFallbackNamespace 'official'
+    }
+    forge {
+        loader project.forgeVersion
+        useToolchains = false
+        mixinConfig 'onekeyminer_addons.mixins.json'
+    }
+}
+configurations.compileClasspath.extendsFrom(configurations.minecraft)
+configurations.runtimeClasspath.extendsFrom(configurations.minecraft)
+runClient.javaLauncher = null
+runServer.javaLauncher = null
+dependencies { compileOnly 'org.spongepowered:mixin:0.8.7' }
+
+configurations { forgeRuntime }
+dependencies {
+    forgeRuntime("net.minecraftforge:forge:${mcVersion}-${forgeVersion}:universal") { transitive = false }
+}
+processGameTestResources {
+    from(rootProject.file('common/src/gameTest/arena.nbt')) { into 'data/okma_tests/structure' }
+}
+
+// Keep the Forge module separate from the Minecraft classes in Unimined's joined development JAR.
+def joined = providers.provider {
+    sourceSets.main.runtimeClasspath.files.find { it.name.startsWith('forge-') && it.name.endsWith('-official-at.jar') }
+}
+def minecraftJar = tasks.register('gameTestMinecraft', Jar) {
+    from { zipTree(joined.get()) }
+    exclude 'net/minecraftforge/**', 'META-INF/**'
+    manifest.attributes('Automatic-Module-Name': 'minecraft')
+    destinationDirectory = layout.buildDirectory.dir('gameTestRuntime')
+    archiveFileName = "forge-${mcVersion}-${forgeVersion}-minecraft.jar"
+}
+def testMod = tasks.register('gameTestMod', Jar) {
+    from sourceSets.gameTest.output
+    destinationDirectory = layout.buildDirectory.dir('gameTestMods')
+    archiveClassifier = 'gametest'
+}
+tasks.register('runGameTestServer', JavaExec) {
+    dependsOn testMod, minecraftJar, remapJar
+    def server = tasks.named('runServer', JavaExec).get()
+    mainClass = server.mainClass
+    classpath = files(minecraftJar.flatMap { it.archiveFile }, configurations.forgeRuntime) +
+            (server.classpath - sourceSets.main.output).filter { it != joined.get() }
+    jvmArgs server.jvmArgs
+    systemProperties server.systemProperties
+    workingDir layout.buildDirectory.dir("gameTest/${project.mcVersion}")
+    args server.args.collect { it == 'forge_userdev_server' ? 'forge_userdev_server_gametest' : it }
+    args '--tests', 'okma_tests:*', '--report', 'report.xml'
+    doFirst {
+        project.copy {
+            from remapJar.archiveFile, testMod.get().archiveFile
+            into new File(workingDir, 'mods')
+        }
+    }
+}
+
+sourceSets.gameTest.compileClasspath = sourceSets.main.output + sourceSets.main.compileClasspath
