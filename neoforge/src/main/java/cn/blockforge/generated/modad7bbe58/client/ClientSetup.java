@@ -19,7 +19,6 @@ public final class ClientSetup {
         modBus.addListener(ClientSetup::setup);
         modBus.addListener(KeyBindings::register);
         modBus.addListener(HudOverlay::register);
-        modBus.addListener(PreviewRenderTypes::register);
     }
 
     private static void setup(FMLClientSetupEvent event) {

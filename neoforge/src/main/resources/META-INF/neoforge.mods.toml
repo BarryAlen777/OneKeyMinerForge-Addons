@@ -11,7 +11,7 @@ description='''OneKeyMiner(Neo)Forge-Addons：连锁范围高亮、滚轮切换�
 [[dependencies.${mod_id}]]
 modId="neoforge"
 type="required"
-versionRange="[21.11,)"
+versionRange="[21.3.100,)"
 ordering="NONE"
 side="BOTH"
 [[dependencies.${mod_id}]]

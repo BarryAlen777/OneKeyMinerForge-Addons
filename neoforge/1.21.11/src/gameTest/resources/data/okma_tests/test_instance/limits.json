@@ -1,8 +1,0 @@
-{
-  "type": "minecraft:function",
-  "environment": "minecraft:default",
-  "function": "okma_tests:limits",
-  "max_ticks": 20,
-  "structure": "okma_tests:arena",
-  "required": true
-}
