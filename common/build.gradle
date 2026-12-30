@@ -1,0 +1,13 @@
+plugins { id 'java' }
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+// Only the standalone algorithms need a JVM-only compilation. Platforms compile all shared sources.
+sourceSets.main.java.include('**/AnchorGate.java', '**/PackedPos.java', '**/LongSet.java',
+        '**/FloodFillCore.java', '**/OutlineRuns.java')
+tasks.named('jar') { enabled = false }
+tasks.named('test') { onlyIf { false } }
+check.dependsOn(tasks.register('runRegressionTests', JavaExec) {
+    group = 'verification'
+    dependsOn testClasses
+    classpath = sourceSets.test.output + sourceSets.main.output
+    mainClass = 'cn.blockforge.generated.modad7bbe58.client.RegressionTests'
+})
