@@ -1,0 +1,32 @@
+modLoader="javafml"
+loaderVersion="[61,)"
+license="MIT"
+[[mods]]
+modId="${mod_id}"
+version="${mod_version}"
+displayName="${mod_name}"
+credits="Original author (原作者): mai_xiyu (OneKeyMiner)"
+authors="BarryAlen777"
+# Visuals can still connect to a server that does not install the optional undo feature.
+displayTest="IGNORE_SERVER_VERSION"
+description='''OneKeyMiner(Neo)Forge-Addons（一键连锁附加）—— 提供连锁目标高亮、白色粒子连线、准星旁计数、本地音效提示和滚轮切换连锁样式。安装 OneKeyMiner 后可显示实际连锁预览，并支持由服务端按掉落材料撤回最近一次连锁挖掘。未安装 OneKeyMiner 时使用本地同类方块预判。'''
+[[dependencies.${mod_id}]]
+modId="onekeyminer"
+mandatory=false
+# The range deliberately stays [0,) so an older OneKeyMiner blocks nothing; when the preview
+# API (1.6.8+) is missing we say so in chat once and use the local scanner (ClientSetup).
+versionRange="[0,)"
+ordering="AFTER"
+side="BOTH"
+[[dependencies.${mod_id}]]
+modId="forge"
+mandatory=true
+versionRange="[61,)"
+ordering="NONE"
+side="BOTH"
+[[dependencies.${mod_id}]]
+modId="minecraft"
+mandatory=true
+versionRange="[${minecraft_version}]"
+ordering="NONE"
+side="BOTH"

@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "id": "okma_tests",
+  "version": "1",
+  "environment": "server",
+  "entrypoints": { "fabric-gametest": ["cn.blockforge.generated.modad7bbe58.gametest.FabricPreviewTests"] },
+  "depends": { "fabric-gametest-api-v1": "*" }
+}
