@@ -56,7 +56,7 @@ public final class ChainScanner {
     /** Called late in client tick END, after OneKeyMiner publishes its new snapshot. */
     static void tick(Minecraft mc) {
         BlockPos aim = target(mc);
-        if (aim == null || mc.player == null || mc.level == null || mc.screen != null || mc.isPaused()
+        if (aim == null || mc.player == null || mc.level == null || mc.gui.screen() != null || mc.isPaused()
                 || mc.player.isSpectator()) {
             clear();
             return;
@@ -161,7 +161,7 @@ public final class ChainScanner {
     static List<BlockPos> positions(Minecraft mc) {
         BlockPos aim = target(mc);
         if (aim == null || mc.player == null || mc.player.isSpectator() || mc.level == null
-                || mc.level != previewLevel || mc.screen != null || mc.isPaused() || center == null
+                || mc.level != previewLevel || mc.gui.screen() != null || mc.isPaused() || center == null
                 || wantsInteraction(mc) != interactionMode || mc.level.getBlockState(center) != originState) {
             return List.of();
         }
