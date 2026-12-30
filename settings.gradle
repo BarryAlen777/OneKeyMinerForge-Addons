@@ -9,7 +9,7 @@ pluginManagement {
 }
 rootProject.name = 'OneKeyMiner-Addons'
 include 'common'
-def platforms = ['neoforge']
+def platforms = ['fabric', 'forge', 'neoforge']
 def selected = providers.gradleProperty('loaders').orElse(platforms.join(',')).get().split(',')*.trim()
 selected.each { loader ->
     if (loader != 'common' && !platforms.contains(loader)) throw new GradleException("Unknown loader: ${loader}")
