@@ -12,8 +12,8 @@ public final class ClientSetup {
         if (startupNoticeShown || mc.player == null) return;
         startupNoticeShown = true;
         if (!ChainPositionBridge.previewApiAttached() && net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("onekeyminer")) {
-            mc.player.sendSystemMessage(
-                    Component.translatable("msg.onekeyminer_addons.main_mod_outdated"));
+            mc.player.displayClientMessage(
+                    new net.minecraft.network.chat.TranslatableComponent("msg.onekeyminer_addons.main_mod_outdated"), false);
         }
     }
 

@@ -18,7 +18,7 @@ public final class ShapeScroll {
         if (access == null) return false;
         Component selected = access.cycle(delta > 0 ? 1 : -1);
         if (selected != null) {
-            mc.player.displayClientMessage(Component.translatable("msg.onekeyminer_addons.shape_selected", selected), true);
+            mc.player.displayClientMessage(new net.minecraft.network.chat.TranslatableComponent("msg.onekeyminer_addons.shape_selected", selected), true);
         }
         return selected != null;
     }
@@ -57,7 +57,7 @@ public final class ShapeScroll {
                 Object shape = registered.get(next);
                 String name = (String) translationKey.invoke(shape);
                 if (Boolean.TRUE.equals(select.invoke(null, id.invoke(shape).toString()))) {
-                    return Component.translatable(name);
+                    return new net.minecraft.network.chat.TranslatableComponent(name);
                 }
             } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
                 // Keep normal hotbar scrolling if the optional integration is unavailable.

@@ -15,8 +15,8 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.shapes.CollisionContext;
-import org.joml.Matrix3f;
-import org.joml.Matrix4f;
+import com.mojang.math.Matrix3f;
+import com.mojang.math.Matrix4f;
 
 import java.util.List;
 
@@ -110,8 +110,8 @@ public final class ClientVisualEvents {
         if (!autoMergeNoticePending || autoMergeNoticeShown) return;
         if (mc.player == null || mc.level == null || mc.isPaused()) return;
         autoMergeNoticeShown = true;
-        mc.player.sendSystemMessage(
-                Component.translatable("msg.onekeyminer_addons.auto_merged", PER_BLOCK_MERGE_LIMIT));
+        mc.player.displayClientMessage(
+                new net.minecraft.network.chat.TranslatableComponent("msg.onekeyminer_addons.auto_merged", PER_BLOCK_MERGE_LIMIT), false);
         GeneratedMod.LOGGER.info("[一键连锁附加] 预览方块超过 {} 个，已临时改用统一外轮廓显示（性能保护）。",
                 PER_BLOCK_MERGE_LIMIT);
     }

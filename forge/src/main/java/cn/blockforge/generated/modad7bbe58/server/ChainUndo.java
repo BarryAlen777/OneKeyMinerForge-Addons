@@ -3,7 +3,7 @@ package cn.blockforge.generated.modad7bbe58.server;
 import cn.blockforge.generated.modad7bbe58.GeneratedMod;
 import cn.blockforge.generated.modad7bbe58.UndoNetwork;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.Registry;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -20,7 +20,7 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraftforge.common.util.FakePlayer;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
-import net.minecraftforge.event.level.BlockEvent;
+import net.minecraftforge.event.world.BlockEvent;
 import net.minecraftforge.event.server.ServerStoppedEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -71,7 +71,7 @@ public final class ChainUndo {
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onBreak(BlockEvent.BreakEvent event) {
         if (!available || !(event.getPlayer() instanceof ServerPlayer player) || player instanceof FakePlayer
-                || !(event.getLevel() instanceof ServerLevel level) || player.level() != level
+                || !(event.getWorld() instanceof ServerLevel level) || player.level != level
                 || !level.getServer().isSameThread() || !canBuild(player)) return;
         BlockPos pos = event.getPos().immutable();
         UUID owner = player.getUUID();
@@ -121,7 +121,7 @@ public final class ChainUndo {
     static void beforeMining(ServerPlayer player, ServerLevel level, BlockPos origin) {
         UUID owner = player.getUUID();
         ACTIVE.remove(owner);
-        if (!available || player instanceof FakePlayer || player.level() != level) return;
+        if (!available || player instanceof FakePlayer || player.level != level) return;
         Map<BreakPosition, BreakRecord> origins = ORIGINS.get(owner);
         BreakRecord first = origins == null ? null : origins.remove(new BreakPosition(level, origin));
         // An origin already removed by vanilla is absent from the post event's successful targets.
@@ -135,7 +135,7 @@ public final class ChainUndo {
         if (mining == null || mining.level != level || !mining.origin.equals(origin) || mined.isEmpty()) return;
         // Even an unsupported chain replaces the prior one. Never walk back to an older chain.
         LATEST.remove(owner);
-        if (!canBuild(player) || player.level() != level || player.connection == null
+        if (!canBuild(player) || player.level != level || player.connection == null
                 || !UndoNetwork.isSupported(player.connection.connection)) return;
         List<Restorable> blocks = new ArrayList<>();
         addRestorable(blocks, level, mining.origin, mining.first);
@@ -167,7 +167,7 @@ public final class ChainUndo {
             feedback(player, "missing");
             return;
         }
-        if (player.level() != undo.level) {
+        if (player.level != undo.level) {
             feedback(player, "dimension");
             return;
         }
@@ -185,12 +185,12 @@ public final class ChainUndo {
             if (UndoPlacement.tryPlace(player, undo.level, block.pos, block.state, block.materials)) restored++;
         }
         player.inventoryMenu.broadcastChanges();
-        player.sendSystemMessage(Component.translatable(MSG + "result", restored, missing,
-                undo.blocks.size() - restored - missing));
+        player.displayClientMessage(new net.minecraft.network.chat.TranslatableComponent(MSG + "result", restored, missing,
+                undo.blocks.size() - restored - missing), false);
     }
 
     private static void feedback(ServerPlayer player, String key) {
-        player.sendSystemMessage(Component.translatable(MSG + key));
+        player.displayClientMessage(new net.minecraft.network.chat.TranslatableComponent(MSG + key), false);
     }
 
     private static boolean eligible(ServerLevel level, BlockPos pos, BlockState state, int experience) {
@@ -201,7 +201,7 @@ public final class ChainUndo {
                 || type == GlazedTerracottaBlock.class || type == StainedGlassBlock.class || isRawOre(block);
         return simple && experience == 0
                 && block != Blocks.GILDED_BLACKSTONE
-                && "minecraft".equals(BuiltInRegistries.BLOCK.getKey(block).getNamespace())
+                && "minecraft".equals(Registry.BLOCK.getKey(block).getNamespace())
                 && !state.isAir() && !state.hasBlockEntity() && level.getBlockEntity(pos) == null
                 && state.getFluidState().isEmpty() && state.getDestroySpeed(level, pos) >= 0
                 && state.isCollisionShapeFullBlock(level, pos)
@@ -221,7 +221,7 @@ public final class ChainUndo {
 
     static boolean canPlace(ServerPlayer player, ServerLevel level, Restorable block) {
         BlockPos pos = block.pos;
-        return player.level() == level && canBuild(player) && level.isInWorldBounds(pos)
+        return player.level == level && canBuild(player) && level.isInWorldBounds(pos)
                 && level.mayInteract(player, pos) && level.getWorldBorder().isWithinBounds(pos)
                 && emptyAt(level, pos) && block.state.canSurvive(level, pos)
                 && level.isUnobstructed(block.state, pos, CollisionContext.of(player));

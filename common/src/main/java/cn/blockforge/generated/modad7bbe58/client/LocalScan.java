@@ -1,7 +1,7 @@
 package cn.blockforge.generated.modad7bbe58.client;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.Registry;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
@@ -44,7 +44,7 @@ public final class LocalScan {
     }
 
     private static boolean isInteractable(BlockState state) {
-        var id = BuiltInRegistries.BLOCK.getKey(state.getBlock());
+        var id = Registry.BLOCK.getKey(state.getBlock());
         String path = id == null ? "" : id.getPath();
         return state.hasBlockEntity() || path.endsWith("door") || path.endsWith("trapdoor")
                 || path.endsWith("gate") || path.endsWith("button") || path.endsWith("lever")

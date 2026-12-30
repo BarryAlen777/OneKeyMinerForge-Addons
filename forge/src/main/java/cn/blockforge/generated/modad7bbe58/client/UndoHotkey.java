@@ -17,14 +17,14 @@ public final class UndoHotkey {
     private UndoHotkey() { }
 
     @SubscribeEvent
-    public static void onKey(InputEvent.Key event) {
+    public static void onKey(InputEvent.KeyInputEvent event) {
         if (event.getAction() == GLFW.GLFW_PRESS) {
             handlePress(InputConstants.getKey(event.getKey(), event.getScanCode()));
         }
     }
 
     @SubscribeEvent
-    public static void onMouseButton(InputEvent.MouseButton.Post event) {
+    public static void onMouseButton(InputEvent.MouseInputEvent event) {
         if (event.getAction() == GLFW.GLFW_PRESS) {
             handlePress(InputConstants.Type.MOUSE.getOrCreate(event.getButton()));
         }
@@ -41,7 +41,7 @@ public final class UndoHotkey {
         if (UndoNetwork.isSupported(connection.getConnection())) {
             UndoNetwork.request();
         } else {
-            mc.player.displayClientMessage(Component.translatable("msg.onekeyminer_addons.undo.unsupported"), true);
+            mc.player.displayClientMessage(new net.minecraft.network.chat.TranslatableComponent("msg.onekeyminer_addons.undo.unsupported"), true);
         }
     }
 }

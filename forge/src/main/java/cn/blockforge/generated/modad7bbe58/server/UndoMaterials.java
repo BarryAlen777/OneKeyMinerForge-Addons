@@ -126,6 +126,12 @@ final class UndoMaterials {
     private record Plan(List<InventoryDebit> inventory, List<BackpackDebit> backpacks) { }
     private record InventoryDebit(int slot, ItemStack item, int count) { }
 
+    private static ItemStack copyWithCount(ItemStack stack, int count) {
+        ItemStack copy = stack.copy();
+        copy.setCount(count);
+        return copy;
+    }
+
     private record BackpackDebit(IItemHandlerModifiable handler, int slot, ItemStack before, int count) {
         boolean extract(List<Refund> refunds) {
             if (!ItemStack.matches(handler.getStackInSlot(slot), before)) return false;
@@ -137,7 +143,7 @@ final class UndoMaterials {
                 ItemStack after = handler.getStackInSlot(slot);
                 if (after.isEmpty() || matches(after, before)) {
                     int removed = before.getCount() - after.getCount();
-                    if (removed > 0) refunds.add(new Refund(this, before.copyWithCount(removed)));
+                    if (removed > 0) refunds.add(new Refund(this, copyWithCount(before, removed)));
                 }
                 GeneratedMod.LOGGER.warn("从精妙背包扣除撤回材料时发生错误。", e);
                 return false;
@@ -152,7 +158,7 @@ final class UndoMaterials {
             ItemStack before = debit.before;
             if (matches(extracted, before) && extracted.getCount() <= before.getCount()) {
                 int expectedCount = before.getCount() - extracted.getCount();
-                ItemStack expected = expectedCount == 0 ? ItemStack.EMPTY : before.copyWithCount(expectedCount);
+                ItemStack expected = expectedCount == 0 ? ItemStack.EMPTY : copyWithCount(before, expectedCount);
                 try {
                     if (ItemStack.matches(debit.handler.getStackInSlot(debit.slot), expected)) {
                         debit.handler.setStackInSlot(debit.slot, before.copy());

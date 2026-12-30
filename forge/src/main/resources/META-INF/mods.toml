@@ -1,5 +1,5 @@
 modLoader="javafml"
-loaderVersion="[47,)"
+loaderVersion="[40,)"
 license="MIT"
 [[mods]]
 modId="${mod_id}"
@@ -21,7 +21,7 @@ side="BOTH"
 [[dependencies.${mod_id}]]
 modId="forge"
 mandatory=true
-versionRange="[47,)"
+versionRange="[40,)"
 ordering="NONE"
 side="BOTH"
 [[dependencies.${mod_id}]]

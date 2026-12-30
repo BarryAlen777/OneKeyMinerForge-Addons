@@ -4,11 +4,10 @@ import cn.blockforge.generated.modad7bbe58.Config;
 import cn.blockforge.generated.modad7bbe58.GeneratedMod;
 import net.minecraft.client.Minecraft;
 import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.RenderHighlightEvent;
-import net.minecraftforge.client.event.RenderLevelStageEvent;
+import net.minecraftforge.client.event.DrawSelectionEvent;
+import net.minecraftforge.client.event.RenderLevelLastEvent;
 import net.minecraftforge.client.event.InputEvent;
-import net.minecraftforge.client.event.RenderGuiOverlayEvent;
-import net.minecraftforge.client.gui.overlay.VanillaGuiOverlay;
+import net.minecraftforge.client.event.RenderGameOverlayEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -31,25 +30,24 @@ public final class ForgeVisualEvents {
     }
 
     @SubscribeEvent
-    public static void renderLevel(RenderLevelStageEvent event) {
-        if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS)
-            ClientVisualEvents.renderLevel(event.getPoseStack(), event.getCamera());
+    public static void renderLevel(RenderLevelLastEvent event) {
+        ClientVisualEvents.renderLevel(event.getPoseStack(), Minecraft.getInstance().gameRenderer.getMainCamera());
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
-    public static void replaceVanillaAimBox(RenderHighlightEvent.Block event) {
+    public static void replaceVanillaAimBox(DrawSelectionEvent.HighlightBlock event) {
         if (ClientVisualEvents.replaceVanillaAimBox(event.getCamera(), event.getTarget().getBlockPos()))
             event.setCanceled(true);
     }
 
     @SubscribeEvent
-    public static void renderHud(RenderGuiOverlayEvent.Post event) {
-        if (event.getOverlay().id().equals(VanillaGuiOverlay.CROSSHAIR.type().id()))
-            HudOverlay.render(event.getGuiGraphics());
+    public static void renderHud(RenderGameOverlayEvent.Post event) {
+        if (event.getType() == RenderGameOverlayEvent.ElementType.ALL)
+            HudOverlay.render(event.getMatrixStack());
     }
 
     @SubscribeEvent(priority = EventPriority.LOW)
-    public static void scroll(InputEvent.MouseScrollingEvent event) {
+    public static void scroll(InputEvent.MouseScrollEvent event) {
         if (ShapeScroll.onScroll(event.getScrollDelta())) event.setCanceled(true);
     }
 

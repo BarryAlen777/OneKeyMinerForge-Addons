@@ -90,7 +90,13 @@ final class ChainPositionBridge {
             previewBlocks = api.getMethod("getPreviewBlocks");
             found = true;
         } catch (ReflectiveOperationException | LinkageError ignored) {
-            // Main mod not installed: stay standalone.
+            try {
+                Class<?> store = Class.forName("org.xiyu.yee.onekeyminer.api.ChainPositionStore", false, cl);
+                previewBlocks = store.getMethod("getMiningPositions", String.class);
+                found = true;
+            } catch (ReflectiveOperationException | LinkageError absent) {
+                // Neither loader exposes a preview API. Keep the standalone scanner.
+            }
         }
         if (found) {
             try {
@@ -190,7 +196,14 @@ final class ChainPositionBridge {
     static List<BlockPos> readMiningPreview() {
         if (!isMainModPresent()) return null;
         try {
-            Object result = GET_PREVIEW_BLOCKS.invoke(null);
+            Object result;
+            if (GET_PREVIEW_BLOCKS.getParameterCount() == 0) {
+                result = GET_PREVIEW_BLOCKS.invoke(null);
+            } else {
+                var player = net.minecraft.client.Minecraft.getInstance().player;
+                if (player == null) return List.of();
+                result = GET_PREVIEW_BLOCKS.invoke(null, player.getUUID().toString());
+            }
             if (result instanceof List<?> list) {
                 @SuppressWarnings("unchecked") // OneKeyMinerAPI declares List<BlockPos>
                 List<BlockPos> typed = (List<BlockPos>) list;
@@ -228,8 +241,7 @@ final class ChainPositionBridge {
                 if (mc.player != null) {
                     // Chat line, not action bar: the demotion happens once per world and the
                     // player may be mid-mining when it fires (r15 audit report issue 2).
-                    mc.player.displayClientMessage(net.minecraft.network.chat.Component
-                            .translatable("msg.onekeyminer_addons.bridge_degraded"), false);
+                    mc.player.displayClientMessage(new net.minecraft.network.chat.TranslatableComponent("msg.onekeyminer_addons.bridge_degraded"), false);
                 }
             }
             return null;

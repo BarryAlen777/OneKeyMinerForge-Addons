@@ -10,7 +10,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.common.util.BlockSnapshot;
-import net.minecraftforge.event.level.BlockEvent;
+import net.minecraftforge.event.world.BlockEvent;
 
 final class UndoPlacement {
     private UndoPlacement() { }
@@ -34,7 +34,7 @@ final class UndoPlacement {
                 level.capturedBlockSnapshots.subList(snapshotIndex, level.capturedBlockSnapshots.size()).clear();
             }
             if (MinecraftForge.EVENT_BUS.post(new BlockEvent.EntityPlaceEvent(previous, support, player))
-                    || player.level() != level || !player.isAlive() || !player.getAbilities().mayBuild
+                    || player.level != level || !player.isAlive() || !player.getAbilities().mayBuild
                     || !level.mayInteract(player, pos) || !level.getWorldBorder().isWithinBounds(pos)
                     || level.getBlockState(pos) != state) return false;
             if (!materials.consume(player)) return false;

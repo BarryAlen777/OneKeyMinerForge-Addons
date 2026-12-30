@@ -21,9 +21,10 @@ public final class UndoNetwork {
         CHANNEL.messageBuilder(UndoRequest.class, 0, NetworkDirection.PLAY_TO_SERVER)
                 .encoder((request, buffer) -> { })
                 .decoder(buffer -> new UndoRequest())
-                .consumerMainThread((request, context) -> {
+                .consumer((request, context) -> {
                     ServerPlayer player = context.get().getSender();
-                    if (player != null) ChainUndo.rewind(player);
+                    if (player != null) context.get().enqueueWork(() -> ChainUndo.rewind(player));
+                    context.get().setPacketHandled(true);
                 })
                 .add();
     }
