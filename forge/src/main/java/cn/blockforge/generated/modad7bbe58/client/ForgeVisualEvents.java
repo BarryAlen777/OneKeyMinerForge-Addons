@@ -50,7 +50,7 @@ public final class ForgeVisualEvents {
 
     @SubscribeEvent(priority = EventPriority.LOW)
     public static void scroll(InputEvent.MouseScrollingEvent event) {
-        if (ShapeScroll.onScroll(event.getScrollDelta())) event.setCanceled(true);
+        if (ShapeScroll.onScroll(event.getDeltaY())) event.setCanceled(true);
     }
 
     /**

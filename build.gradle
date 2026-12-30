@@ -9,11 +9,11 @@ def collectJars = tasks.register('collectJars', Sync) {
     into layout.buildDirectory.dir('libs')
     doLast {
         def descriptors = [fabric: 'fabric.mod.json', forge: 'META-INF/mods.toml',
-                           neoforge: 'META-INF/neoforge.mods.toml']
+                           neoforge: 'META-INF/mods.toml']
         destinationDir.eachFileMatch(~/.*\.jar/) { jar ->
             def loader = descriptors.keySet().find { jar.name.startsWith("OneKeyMiner-Addons-${it}-") }
             new java.util.zip.ZipFile(jar).withCloseable { zip ->
-                def found = descriptors.values().findAll { zip.getEntry(it) != null }
+                def found = descriptors.values().toList().unique().findAll { zip.getEntry(it) != null }
                 if (found != [descriptors[loader]]) throw new GradleException("Unexpected descriptors in ${jar.name}: ${found}")
                 ['en_us', 'zh_cn'].each { lang ->
                     if (!zip.getEntry("assets/${mod_id}/lang/${lang}.json"))

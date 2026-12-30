@@ -17,7 +17,6 @@ import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.StainedGlassBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.shapes.CollisionContext;
-import net.minecraftforge.common.util.FakePlayer;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.level.BlockEvent;
@@ -70,7 +69,7 @@ public final class ChainUndo {
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onBreak(BlockEvent.BreakEvent event) {
-        if (!available || !(event.getPlayer() instanceof ServerPlayer player) || player instanceof FakePlayer
+        if (!available || !(event.getPlayer() instanceof ServerPlayer player) || player.server.getPlayerList().getPlayer(player.getUUID()) != player
                 || !(event.getLevel() instanceof ServerLevel level) || player.level() != level
                 || !level.getServer().isSameThread() || !canBuild(player)) return;
         BlockPos pos = event.getPos().immutable();
@@ -121,7 +120,7 @@ public final class ChainUndo {
     static void beforeMining(ServerPlayer player, ServerLevel level, BlockPos origin) {
         UUID owner = player.getUUID();
         ACTIVE.remove(owner);
-        if (!available || player instanceof FakePlayer || player.level() != level) return;
+        if (!available || player.server.getPlayerList().getPlayer(player.getUUID()) != player || player.level() != level) return;
         Map<BreakPosition, BreakRecord> origins = ORIGINS.get(owner);
         BreakRecord first = origins == null ? null : origins.remove(new BreakPosition(level, origin));
         // An origin already removed by vanilla is absent from the post event's successful targets.
@@ -136,7 +135,7 @@ public final class ChainUndo {
         // Even an unsupported chain replaces the prior one. Never walk back to an older chain.
         LATEST.remove(owner);
         if (!canBuild(player) || player.level() != level || player.connection == null
-                || !UndoNetwork.isSupported(player.connection.connection)) return;
+                || !UndoNetwork.isSupported(player.connection.getConnection())) return;
         List<Restorable> blocks = new ArrayList<>();
         addRestorable(blocks, level, mining.origin, mining.first);
         for (Object value : mined) {

@@ -8,11 +8,11 @@ import net.minecraft.gametest.framework.GlobalTestReporter;
 import net.minecraft.gametest.framework.JUnitLikeTestReporter;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import net.minecraftforge.gametest.GameTestDontPrefix;
 
 @Mod("okma_tests")
-@GameTestHolder("okma_tests")
-@PrefixGameTestTemplate(false)
+@GameTestHolder(namespace = "okma_tests")
+@GameTestDontPrefix
 public final class ForgePreviewTests {
     public ForgePreviewTests() throws ParserConfigurationException {
         GlobalTestReporter.replaceWith(new JUnitLikeTestReporter(new File("report.xml")));

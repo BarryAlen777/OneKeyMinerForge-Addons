@@ -6,9 +6,9 @@
 - 默认设置键 **N** 打开配置页；按住 **V** 显示交互连锁预览。
 - 装了主模组（1.6.8+）时直接显示它算出的真实连锁列表：数量、距离、斜向自动跟随，连服务端下发的策略也一样跟随。预览无法接入时使用本地预判；大范围预览会自动改用统一外轮廓以减轻渲染负担。
 
-## Minecraft 1.20.1
+## Minecraft 1.20.4
 
-本分支构建 fabric、forge。使用 JDK 21 运行 Gradle，游戏编译和测试使用 JDK 17。
+本分支构建 Fabric、Forge 和 NeoForge。Fabric 仅含客户端功能，Forge 和 NeoForge 另支持服务端撤回。使用 JDK 21 运行 Gradle，游戏编译和测试使用 JDK 17。
 Windows PowerShell 使用 `.\gradlew.bat`，其他系统使用 `./gradlew`。
 
 ```sh
@@ -18,7 +18,7 @@ Windows PowerShell 使用 `.\gradlew.bat`，其他系统使用 `./gradlew`。
 ```
 
 构建产物位于 `build/libs`。构建会执行纯 Java 回归和游戏内测试。
-GameTest 报告位于 `<加载器>/build/gameTest/1.20.1/report.xml`，覆盖扫描、轮廓、斜向连接、数量及距离限制和交互过滤。
+GameTest 报告位于 `<加载器>/build/gameTest/1.20.4/report.xml`，覆盖扫描、轮廓、斜向连接、数量及距离限制和交互过滤。
 客户端渲染、按键、OKM 联动与撤回需另行在游戏内验证。
 
 Fabric 需要 Fabric API，配置位于 `config/onekeyminer_addons.properties`。下文的撤回功能仅适用于 Forge。

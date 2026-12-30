@@ -5,15 +5,15 @@ import net.minecraft.network.Connection;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.network.NetworkDirection;
-import net.minecraftforge.network.NetworkRegistry;
-import net.minecraftforge.network.simple.SimpleChannel;
+import net.minecraftforge.network.ChannelBuilder;
+import net.minecraftforge.network.PacketDistributor;
+import net.minecraftforge.network.SimpleChannel;
 
 public final class UndoNetwork {
     public static final String UNDO_KEY_ID = "key.onekeyminer_addons.undo";
-    private static final String VERSION = "1";
-    private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
-            new ResourceLocation(GeneratedMod.MOD_ID, "undo"), () -> VERSION,
-            NetworkRegistry.acceptMissingOr(VERSION), NetworkRegistry.acceptMissingOr(VERSION));
+    private static final SimpleChannel CHANNEL = ChannelBuilder
+            .named(new ResourceLocation(GeneratedMod.MOD_ID, "undo"))
+            .networkProtocolVersion(1).optional().simpleChannel();
 
     private UndoNetwork() { }
 
@@ -22,7 +22,7 @@ public final class UndoNetwork {
                 .encoder((request, buffer) -> { })
                 .decoder(buffer -> new UndoRequest())
                 .consumerMainThread((request, context) -> {
-                    ServerPlayer player = context.get().getSender();
+                    ServerPlayer player = context.getSender();
                     if (player != null) ChainUndo.rewind(player);
                 })
                 .add();
@@ -33,7 +33,7 @@ public final class UndoNetwork {
     }
 
     public static void request() {
-        CHANNEL.sendToServer(new UndoRequest());
+        CHANNEL.send(new UndoRequest(), PacketDistributor.SERVER.noArg());
     }
 
     // The request carries no block, inventory, or player data. The server owns the record.
