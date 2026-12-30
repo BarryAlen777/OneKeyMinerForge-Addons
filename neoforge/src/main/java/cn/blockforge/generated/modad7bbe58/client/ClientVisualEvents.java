@@ -10,23 +10,36 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.entity.animal.Sheep;
+import net.minecraft.world.entity.animal.sheep.Sheep;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.shapes.CollisionContext;
-import org.joml.Matrix3f;
-import org.joml.Matrix4f;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.neoforge.client.event.RenderHighlightEvent;
+import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
 
 import java.util.List;
 
+@EventBusSubscriber(modid = GeneratedMod.MOD_ID, value = Dist.CLIENT)
 public final class ClientVisualEvents {
     private static int particleTick;
 
     private ClientVisualEvents() { }
 
-    public static void clientTick() {
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void sampleBeforeMainMod(ClientTickEvent.Post event) {
+        ChainScanner.beforeMainTick(Minecraft.getInstance());
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void clientTick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
+        migrateDefaultsOnce();
         ClientSetup.notifyOnce(mc);
         drainAutoMergeNotice(mc);
         ChainScanner.tick(mc);
@@ -45,7 +58,8 @@ public final class ClientVisualEvents {
         }
     }
 
-    public static void renderLevel(PoseStack poseStack, Camera camera) {
+    @SubscribeEvent
+    public static void renderLevel(RenderLevelStageEvent.AfterTranslucentBlocks event) {
         if (renderFaulty) {
             // Recover automatically when the player (re)enters a world; a cosmetic overlay
             // must never stay dead for the whole game session after one unlucky frame.
@@ -57,7 +71,7 @@ public final class ClientVisualEvents {
             } else return;
         }
         try {
-            renderLevelSafe(poseStack, camera);
+            renderLevelSafe(event);
         } catch (Throwable t) {
             // A cosmetic preview overlay must never take the whole game down.
             renderFaulty = true;
@@ -69,6 +83,7 @@ public final class ClientVisualEvents {
 
     private static boolean renderFaulty;
     private static Object faultLevel;
+    private static boolean defaultsMigrated;
     /** Set from the render thread when the per-block mode auto-falls back to merged outline. */
     private static volatile boolean autoMergeNoticePending;
     /** One notice per world (see {@link #drainAutoMergeNotice}); r15 audit report issue 8:
@@ -97,7 +112,7 @@ public final class ClientVisualEvents {
 
     /**
      * Send the "switched to merged outline for performance" notice once, on the client tick
-     * (never from {@code renderLevel}: pushing chat straight off the render thread
+     * (never from {@code RenderLevelStageEvent}: pushing chat straight off the render thread
      * is not what {@code sendSystemMessage} expects while the world is being drawn).
      */
     private static void drainAutoMergeNotice(Minecraft mc) {
@@ -110,13 +125,55 @@ public final class ClientVisualEvents {
         if (!autoMergeNoticePending || autoMergeNoticeShown) return;
         if (mc.player == null || mc.level == null || mc.isPaused()) return;
         autoMergeNoticeShown = true;
-        mc.player.sendSystemMessage(
-                Component.translatable("msg.onekeyminer_addons.auto_merged", PER_BLOCK_MERGE_LIMIT));
+        mc.player.displayClientMessage(
+                Component.translatable("msg.onekeyminer_addons.auto_merged", PER_BLOCK_MERGE_LIMIT), false);
         GeneratedMod.LOGGER.info("[一键连锁附加] 预览方块超过 {} 个，已临时改用统一外轮廓显示（性能保护）。",
                 PER_BLOCK_MERGE_LIMIT);
     }
 
-    private static void renderLevelSafe(PoseStack poseStack, Camera camera) {
+    /**
+     * r7 switched the out-of-the-box look to FTB Ultimine's style (opaque white outline, no
+     * halo) and turned particles/sounds off by default. Players upgrading from r6 still have
+     * the old values written into their TOML, so the new defaults alone would never reach
+     * them. Once per session, if the config predates the switch, push the new values in and
+     * bump the marker; users who never touched these options end up exactly at the defaults.
+     *
+     * <p>Two outcomes are distinguished deliberately (audit report issue 18). "Config not
+     * loaded yet" is transient - the client config handle can lag the first tick by a frame -
+     * so it must NOT latch the flag or those players keep their stale r6 defaults forever.
+     * "Migration attempted but failed" (e.g. a read-only TOML) does latch, so we never re-run
+     * and re-stomp a value the player is actively changing.</p>
+     */
+    private static void migrateDefaultsOnce() {
+        if (defaultsMigrated) return;
+        // Transient: the config has not finished loading this session. Retry next tick; do
+        // not set the flag, or the migration would be skipped for the whole game forever.
+        if (!Config.SPEC.isLoaded()) return;
+        try {
+            if (Config.DEFAULTS_REVISION.get() >= 2) {
+                defaultsMigrated = true; // already migrated in a past launch; nothing to do
+                return;
+            }
+            Config.SHOW_PARTICLES.set(false);
+            Config.PLAY_CHAIN_SOUNDS.set(false);
+            Config.OUTLINE_MODE.set(false);
+            Config.LINE_ALPHA.set(1.0D);
+            Config.COLOR_MINING.set(0xFFFFFFFF);
+            Config.DEFAULTS_REVISION.set(2);
+            Config.SPEC.save();
+            defaultsMigrated = true;
+            GeneratedMod.LOGGER.info("[一键连锁附加] 已把升级玩家旧的显示默认值迁移为 FTB 风格（白色实轮廓、默认关闭粒子与音效）。"
+                    + "想改回去随时按 N 进设置调整。");
+        } catch (Throwable t) {
+            // A real attempt failed (config present but read/save errored). Latch so we do not
+            // loop every tick; the in-session FTB-style display still holds.
+            defaultsMigrated = true;
+            GeneratedMod.LOGGER.warn("[一键连锁附加] 默认值迁移未完成（可能配置文件只读），"
+                    + "本局游戏内已按 FTB 风格显示，不影响连锁功能本身。", t);
+        }
+    }
+
+    private static void renderLevelSafe(RenderLevelStageEvent event) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.level == null || mc.player.isSpectator()
                 || mc.screen != null || mc.isPaused()) return;
@@ -124,7 +181,7 @@ public final class ClientVisualEvents {
             if (entityHit.getEntity() instanceof Sheep target && target.readyForShearing()
                     && Config.SHOW_SHEEP.get() && KeyBindings.chainHeld(mc)
                     && (mc.player.getMainHandItem().is(Items.SHEARS) || mc.player.getOffhandItem().is(Items.SHEARS))) {
-                renderSheep(poseStack, camera, mc, target);
+                renderSheep(event, mc, target);
             }
             return;
         }
@@ -133,7 +190,7 @@ public final class ClientVisualEvents {
         boolean interaction = ChainScanner.wantsInteraction(mc);
         if (!interaction && !Config.SHOW_MINING.get()) return;
         List<BlockPos> positions = ChainScanner.positions(mc);
-        AABB aimBox = showAimMarker(mc) ? aimBounds(mc, camera, aim) : null;
+        AABB aimBox = showAimMarker(mc) ? aimBounds(mc, event.getCamera(), aim) : null;
         if (positions.size() < 2 && aimBox == null) return;
 
         // Per-block wireframes cost 24 vertices each (48 with the halo): past about 1500
@@ -147,6 +204,8 @@ public final class ClientVisualEvents {
                 && positions.size() > PER_BLOCK_MERGE_LIMIT;
         boolean merged = Config.MERGED_OUTLINE.get() || autoMerged;
 
+        PoseStack poseStack = event.getPoseStack();
+        Camera camera = event.getCamera();
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
         boolean xray = Config.SHOW_THROUGH_WALLS.get();
         int argb = (interaction ? Config.COLOR_INTERACTION : Config.COLOR_MINING).get();
@@ -171,15 +230,13 @@ public final class ClientVisualEvents {
     /** Above this many preview blocks the per-block mode auto-switches to the merged outline. */
     private static final int PER_BLOCK_MERGE_LIMIT = 1500;
 
-    /** Above this many preview blocks the faint depth-free echo pass is skipped (cost cap). */
+    /** Above this many preview blocks, use a single pass even in through-wall mode. */
     private static final int ECHO_MAX_BLOCKS = 2048;
 
     /**
-     * The merged silhouette pass: a single bright outline tracing the union of all preview
-     * blocks, optionally softened by an outward halo, and echoed once more without depth
-     * testing so partially hidden groups still read as a whole shape. Geometry is emitted in
-     * group-local space (anchored at the outline's minimum corner), so vertices stay small
-     * floats no matter how far from the world origin the player digs - no coordinate jitter.
+     * Draw the visible merged outline, with an optional halo. Through-wall mode can also
+     * draw a faint echo of just the hidden segments. In either case, group-local vertices
+     * avoid coordinate jitter far from the world origin.
      */
     private static void renderMerged(PoseStack poseStack, MultiBufferSource.BufferSource buffers,
                                      Camera camera, List<BlockPos> positions,
@@ -192,8 +249,10 @@ public final class ClientVisualEvents {
                     outline.oy() - camera.getPosition().y,
                     outline.oz() - camera.getPosition().z);
             PoseStack.Pose matrix = poseStack.last();
-            boolean custom = Config.CUSTOM_RENDER_PIPELINE.get();
-            RenderType main = lineLayer(xray);
+            boolean drawEcho = xray && Config.CUSTOM_RENDER_PIPELINE.get()
+                    && positions.size() <= ECHO_MAX_BLOCKS;
+            // Keep the original single-pass through-wall outline for very large previews.
+            RenderType main = lineLayer(xray && !drawEcho);
             try {
                 VertexConsumer lines = buffers.getBuffer(main);
                 emitEdges(matrix, lines, outline.core(), 0.0F, outline, r, g, b, alpha);
@@ -207,18 +266,14 @@ public final class ClientVisualEvents {
                 // outside any of our try/catch blocks.
                 buffers.endBatch(main);
             }
-            if (custom && !xray && positions.size() <= ECHO_MAX_BLOCKS) {
-                // Faint depth-free echo so the outline stays readable behind occluders
-                // (FTB Ultimine does the same with a fixed ~30/255-alpha white ghost pass).
-                // The echo doubles the line-emission cost, which the r19 spark profile shows
-                // is this overlay's entire render budget (emitEdges ~2% of render-thread
-                // time). Past a few thousand blocks the second pass is wasted overdraw on a
-                // silhouette far too dense to read through walls anyway, so it is skipped.
+            if (drawEcho) {
+                // Only draw segments behind existing scene depth, not over the visible outline.
+                RenderType echo = PreviewRenderTypes.OCCLUDED_LINES;
                 try {
-                    VertexConsumer ghost = buffers.getBuffer(PreviewRenderTypes.XRAY_LINES);
+                    VertexConsumer ghost = buffers.getBuffer(echo);
                     emitEdges(matrix, ghost, outline.core(), 0.0F, outline, r, g, b, alpha * 0.12F);
                 } finally {
-                    buffers.endBatch(PreviewRenderTypes.XRAY_LINES);
+                    buffers.endBatch(echo);
                 }
             }
         } finally {
@@ -281,10 +336,12 @@ public final class ClientVisualEvents {
         return shape.isEmpty() ? null : shape.bounds().inflate(0.012D);
     }
 
-    public static boolean replaceVanillaAimBox(Camera camera, BlockPos pos) {
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void replaceVanillaAimBox(RenderHighlightEvent.Block event) {
         Minecraft mc = Minecraft.getInstance();
-        if (renderFaulty || mc.player == null || mc.level == null || !showAimMarker(mc)) return false;
-        return aimBounds(mc, camera, pos) != null;
+        if (renderFaulty || mc.player == null || mc.level == null || mc.screen != null || mc.isPaused()
+                || !showAimMarker(mc)) return;
+        if (aimBounds(mc, event.getCamera(), event.getTarget().getBlockPos()) != null) event.setCanceled(true);
     }
 
     private static void renderAimBox(PoseStack poseStack, MultiBufferSource.BufferSource buffers,
@@ -356,11 +413,9 @@ public final class ClientVisualEvents {
         float lengthSq = dx * dx + dy * dy + dz * dz;
         if (lengthSq == 0.0F) return;
         float inv = (float) (1.0 / Math.sqrt(lengthSq));
-        Matrix4f matrix = pose.pose();
-        Matrix3f directions = pose.normal();
         dx *= inv; dy *= inv; dz *= inv;
-        buffer.vertex(matrix, x1, y1, z1).color(r, g, b, a).normal(directions, dx, dy, dz).endVertex();
-        buffer.vertex(matrix, x2, y2, z2).color(r, g, b, a).normal(directions, dx, dy, dz).endVertex();
+        buffer.addVertex(pose, x1, y1, z1).setColor(r, g, b, a).setNormal(pose, dx, dy, dz);
+        buffer.addVertex(pose, x2, y2, z2).setColor(r, g, b, a).setNormal(pose, dx, dy, dz);
     }
 
     /** 12 unit-cube edges as corner picks per axis (0 = min coordinate, 1 = max coordinate). */
@@ -370,13 +425,15 @@ public final class ClientVisualEvents {
             {0, 0, 0, 0, 0, 1}, {1, 0, 0, 1, 0, 1}, {0, 1, 0, 0, 1, 1}, {1, 1, 0, 1, 1, 1},
     };
 
-    private static void renderSheep(PoseStack pose, Camera camera, Minecraft mc, Sheep target) {
+    private static void renderSheep(RenderLevelStageEvent event, Minecraft mc, Sheep target) {
         // Collect and filter around the same reference point: the aimed sheep. Inflating the
         // *player* box while culling by distance-to-sheep used to highlight sheep up to twice
         // the configured range away.
         AABB area = target.getBoundingBox().inflate(Config.SHEEP_RANGE.get());
+        PoseStack pose = event.getPoseStack();
         pose.pushPose();
         try {
+            Camera camera = event.getCamera();
             // Anchor at the aimed sheep's block: like the chain paths, keep matrix translations
             // camera-relative-small and vertex magnitudes tiny, so boxes never jitter far out.
             BlockPos anchor = target.blockPosition();
