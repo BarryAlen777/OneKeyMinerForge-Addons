@@ -1,0 +1,51 @@
+plugins { id 'xyz.wagyourtail.unimined' version '1.4.2-SNAPSHOT' }
+
+repositories {
+    mavenCentral()
+    maven { url = 'https://repo.spongepowered.org/repository/maven-public'; content { includeGroup 'org.spongepowered' } }
+    maven { url = 'https://libraries.minecraft.net/' }
+}
+unimined.minecraft {
+    version project.mcVersion
+    mappings {
+        devNamespace 'official'
+        devFallbackNamespace 'official'
+    }
+    fabric {
+        loader '0.20.1'
+        accessWidener file('src/main/resources/onekeyminer_addons.accesswidener')
+    }
+}
+configurations.compileClasspath.extendsFrom(configurations.minecraft)
+configurations.runtimeClasspath.extendsFrom(configurations.minecraft)
+runClient.javaLauncher = null
+runServer.javaLauncher = null
+dependencies { compileOnly 'org.spongepowered:mixin:0.8.7' }
+
+dependencies { modImplementation 'net.fabricmc.fabric-api:fabric-api:0.161.0+26.3' }
+
+def gameTestMod = tasks.register('gameTestMod', Jar) {
+    from sourceSets.gameTest.output
+    // The production Fabric mod is client-only. Load just its world scan and outline classes on the test server.
+    from(sourceSets.main.output) {
+        include '**/client/LocalScan.class', '**/client/PreviewCompat.class', '**/client/FloodFillCore*.class',
+                '**/client/LongSet.class', '**/client/PackedPos.class', '**/client/MergedOutline*.class',
+                '**/client/OutlineRuns*.class'
+    }
+    destinationDirectory = layout.buildDirectory.dir('gameTestMods')
+    archiveClassifier = 'gametest'
+}
+tasks.register('runGameTestServer', JavaExec) {
+    dependsOn gameTestMod
+    javaLauncher = javaToolchains.launcherFor(java.toolchain)
+    classpath = sourceSets.main.runtimeClasspath - sourceSets.main.output
+    mainClass = 'net.fabricmc.loader.impl.launch.knot.KnotServer'
+    workingDir layout.buildDirectory.dir("gameTest/${project.mcVersion}")
+    systemProperty 'fabric.development', 'true'
+    systemProperty 'fabric-api.gametest', 'true'
+    systemProperty 'fabric-api.gametest.filter', 'okma_tests:*'
+    systemProperty 'fabric-api.gametest.report-file', new File(workingDir, 'report.xml').absolutePath
+    systemProperty 'fabric.addMods', gameTestMod.get().archiveFile.get().asFile.absolutePath
+}
+
+sourceSets.gameTest.compileClasspath = sourceSets.main.output + sourceSets.main.compileClasspath
