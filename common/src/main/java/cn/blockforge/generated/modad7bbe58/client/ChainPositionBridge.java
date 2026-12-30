@@ -228,8 +228,8 @@ final class ChainPositionBridge {
                 if (mc.player != null) {
                     // Chat line, not action bar: the demotion happens once per world and the
                     // player may be mid-mining when it fires (r15 audit report issue 2).
-                    mc.player.displayClientMessage(net.minecraft.network.chat.Component
-                            .translatable("msg.onekeyminer_addons.bridge_degraded"), false);
+                    mc.player.sendSystemMessage(net.minecraft.network.chat.Component
+                            .translatable("msg.onekeyminer_addons.bridge_degraded"));
                 }
             }
             return null;

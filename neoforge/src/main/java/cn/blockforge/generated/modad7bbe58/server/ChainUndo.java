@@ -21,7 +21,7 @@ import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.event.level.BlockDropsEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.event.level.BlockEvent;
+import net.neoforged.neoforge.event.level.block.BreakBlockEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -65,7 +65,7 @@ public final class ChainUndo {
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
-    public static void onBreak(BlockEvent.BreakEvent event) {
+    public static void onBreak(BreakBlockEvent event) {
         if (!available || !(event.getPlayer() instanceof ServerPlayer player) || player instanceof FakePlayer
                 || !(event.getLevel() instanceof ServerLevel level) || player.level() != level
                 || !level.getServer().isSameThread() || !canBuild(player)) return;
@@ -261,13 +261,13 @@ public final class ChainUndo {
     private record BreakPosition(ServerLevel level, BlockPos pos) { }
 
     private static final class BreakRecord {
-        final BlockEvent.BreakEvent event;
+        final BreakBlockEvent event;
         final int tick;
         int dropCalls;
         BlockDropsEvent dropEvent;
         UndoMaterials materials;
 
-        BreakRecord(BlockEvent.BreakEvent event, int tick) {
+        BreakRecord(BreakBlockEvent event, int tick) {
             this.event = event;
             this.tick = tick;
         }

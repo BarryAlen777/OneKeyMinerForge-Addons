@@ -1,34 +1,21 @@
 plugins { id 'net.neoforged.moddev' version '2.0.143' }
-sourceSets.main {
-    java.srcDir "${neo_mc}/src/main/java"
-    resources.srcDir "${neo_mc}/src/main/resources"
-}
-neoForge {
-    version = project.neoVersion
-    runs { client { client() }; server { server(); programArgument '--nogui' } }
-    mods { "${mod_id}" { sourceSet(sourceSets.main) } }
-}
-
-sourceSets.gameTest {
-    java.srcDir "${neo_mc}/src/gameTest/java"
-    resources.srcDir "${neo_mc}/src/gameTest/resources"
-}
 processGameTestResources {
     from(rootProject.file('common/src/gameTest/arena.nbt')) { into 'data/okma_tests/structure' }
 }
 neoForge {
+    enable {
+        version = project.neoVersion
+        disableRecompilation = true
+    }
+    mods { "${mod_id}" { sourceSet(sourceSets.main) } }
     mods { okma_tests { sourceSet(sourceSets.gameTest) } }
     runs {
-        client { loadedMods = [mods[mod_id]] }
-        server { loadedMods = [mods[mod_id]] }
+        client { client(); loadedMods = [mods[mod_id]] }
+        server { server(); programArgument '--nogui'; loadedMods = [mods[mod_id]] }
         gameTestServer {
             type = 'gameTestServer'
             gameDirectory = layout.buildDirectory.dir("gameTest/${project.mcVersion}")
-            if (neo_mc == '1.21.11') {
-                programArguments.addAll('--tests', 'okma_tests:*', '--report', 'report.xml')
-            } else {
-                systemProperty 'neoforge.enabledGameTestNamespaces', 'okma_tests'
-            }
+            programArguments.addAll('--tests', 'okma_tests:*', '--report', 'report.xml')
         }
     }
 }
