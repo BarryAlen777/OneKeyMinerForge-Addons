@@ -1,0 +1,43 @@
+plugins { id 'net.minecraftforge.gradle' version '6.0.54' }
+minecraft { mappings channel: 'official', version: mcVersion }
+repositories {
+    maven {
+        url = 'https://libraries.minecraft.net/'
+        content { includeGroup 'com.mojang' }
+    }
+    mavenCentral()
+}
+// ForgeGradle requests a bare MC version for the client resources. Forge only
+// publishes the timestamped MCP config used by this version's userdev bundle.
+def configRepo = project(':common').layout.buildDirectory.dir('mcpConfigRepo').get().asFile
+repositories {
+    maven {
+        url = configRepo.toURI()
+        content { includeModule 'de.oceanlabs.mcp', 'mcp_config' }
+        metadataSources { artifact() }
+    }
+}
+dependencies { minecraft "net.minecraftforge:forge:${mcVersion}-56.0.9" }
+jar {
+    manifest.attributes('MixinConfigs': 'onekeyminer_addons.mixins.json')
+}
+
+processGameTestResources {
+    from(rootProject.file('common/src/gameTest/arena.nbt')) { into 'data/okma_tests/structure' }
+}
+minecraft.runs {
+    gameTestServer {
+        workingDirectory layout.buildDirectory.dir("gameTest/${project.mcVersion}").get().asFile
+        args '--mixin.config', 'okma_tests.mixins.json'
+        args '--tests', 'okma_tests:*', '--report', 'report.xml'
+        mods {
+            onekeyminer_addons { source sourceSets.main }
+            okma_tests { source sourceSets.gameTest }
+        }
+    }
+}
+
+// Forge scans each exploded mod from one directory.
+[sourceSets.main, sourceSets.gameTest].each { source ->
+    source.output.resourcesDir = source.java.destinationDirectory.get().asFile
+}

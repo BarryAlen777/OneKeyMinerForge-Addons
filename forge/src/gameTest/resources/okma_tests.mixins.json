@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "cn.blockforge.generated.modad7bbe58.gametest.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": ["ForgeTestLauncher"]
+}
