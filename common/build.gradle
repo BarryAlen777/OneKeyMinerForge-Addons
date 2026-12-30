@@ -11,3 +11,18 @@ check.dependsOn(tasks.register('runRegressionTests', JavaExec) {
     classpath = sourceSets.test.output + sourceSets.main.output
     mainClass = 'cn.blockforge.generated.modad7bbe58.client.RegressionTests'
 })
+
+if (rootProject.findProject(':forge') != null) {
+    def mappingsVersion = "${mcVersion}-20250630.104312"
+    def configRepo = layout.buildDirectory.dir('mcpConfigRepo').get().asFile
+    def configZip = new File(configRepo, "de/oceanlabs/mcp/mcp_config/${mcVersion}/mcp_config-${mcVersion}.zip")
+    repositories {
+        maven { url = 'https://maven.minecraftforge.net/'; content { includeModule 'de.oceanlabs.mcp', 'mcp_config' } }
+    }
+    def mcp = configurations.detachedConfiguration(dependencies.create("de.oceanlabs.mcp:mcp_config:${mappingsVersion}@zip"))
+    copy {
+        from mcp
+        into configZip.parentFile
+        rename { configZip.name }
+    }
+}
