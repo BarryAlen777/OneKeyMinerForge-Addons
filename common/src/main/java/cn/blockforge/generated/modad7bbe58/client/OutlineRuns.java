@@ -12,11 +12,9 @@ final class OutlineRuns {
     private OutlineRuns() { }
 
     static long edge(int axis, int x, int y, int z) {
-        return ((long) axis << AXIS_SHIFT) | switch (axis) {
-            case 0 -> coordinates(y, z, x);
-            case 1 -> coordinates(x, z, y);
-            default -> coordinates(x, y, z);
-        };
+        long position = axis == 0 ? coordinates(y, z, x)
+                : axis == 1 ? coordinates(x, z, y) : coordinates(x, y, z);
+        return ((long) axis << AXIS_SHIFT) | position;
     }
 
     static int axis(long edge) { return (int) (edge >>> AXIS_SHIFT); }
@@ -25,11 +23,7 @@ final class OutlineRuns {
     private static int second(long edge) { return (int) ((edge >>> BITS) & MASK); }
     static int x(long edge) { return axis(edge) == 0 ? along(edge) : first(edge); }
     static int y(long edge) {
-        return switch (axis(edge)) {
-            case 0 -> first(edge);
-            case 1 -> along(edge);
-            default -> second(edge);
-        };
+        return axis(edge) == 0 ? first(edge) : axis(edge) == 1 ? along(edge) : second(edge);
     }
     static int z(long edge) { return axis(edge) == 2 ? along(edge) : second(edge); }
 

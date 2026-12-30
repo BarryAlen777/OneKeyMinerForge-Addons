@@ -1,22 +1,27 @@
 plugins { id 'net.minecraftforge.gradle' version '6.0.54' }
-minecraft { mappings channel: 'official', version: mcVersion }
+minecraft { mappings channel: 'official', version: '1.16.5' }
+java.toolchain.languageVersion = JavaLanguageVersion.of(8)
 repositories { mavenCentral() }
-dependencies { minecraft "net.minecraftforge:forge:${mcVersion}-47.4.0" }
-jar {
-    manifest.attributes('MixinConfigs': 'onekeyminer_addons.mixins.json')
-    finalizedBy 'reobfJar'
-}
+dependencies { minecraft 'net.minecraftforge:forge:1.16.5-36.2.40' }
 
-processGameTestResources {
-    from(rootProject.file('common/src/gameTest/arena.nbt')) { into 'data/okma_tests/structures' }
-}
-minecraft.runs {
-    gameTestServer {
-        workingDirectory layout.buildDirectory.dir("gameTest/${project.mcVersion}").get().asFile
-        property 'forge.enabledGameTestNamespaces', 'okma_tests'
-        mods {
-            onekeyminer_addons { source sourceSets.main }
-            okma_tests { source sourceSets.gameTest }
-        }
+group = 'cn.blockforge.generated.modad7bbe58'
+version = '2.0.0'
+archivesBaseName = 'OneKeyMiner-Addons-' + "forge" + '-' + mcVersion
+sourceSets.main.java.srcDir file('../common/src/main/java')
+tasks.withType(JavaCompile) { options.encoding = 'UTF-8' }
+jar { from file('../LICENSE') }
+
+jar.finalizedBy 'reobfJar'
+
+sourceSets {
+    previewTest {
+        java.srcDir file('../common/src/previewTest/java')
+        compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+        runtimeClasspath += sourceSets.main.output + sourceSets.main.runtimeClasspath
     }
 }
+task verifyOutline(type: JavaExec, dependsOn: previewTestClasses) {
+    classpath = sourceSets.previewTest.runtimeClasspath
+    mainClass = 'cn.blockforge.generated.modad7bbe58.client.OutlineTest'
+}
+check.dependsOn verifyOutline

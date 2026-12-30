@@ -1,6 +1,6 @@
 package cn.blockforge.generated.modad7bbe58.client;
 
-import net.minecraft.core.BlockPos;
+import net.minecraft.util.math.BlockPos;
 
 import java.util.List;
 
@@ -23,7 +23,7 @@ import java.util.List;
  * <p>All bookkeeping is primitive-array based (relative coordinates packed into longs and an
  * open-addressing long hash set) so rebuilding a 1000+ block outline allocates no per-block
  * objects; rebuilds stay cheap enough to run several times a second without GC hitches.
- * Result coordinates are relative to the group's minimum corner ({@link Data#ox()} etc.),
+ * Result coordinates are relative to the group's minimum corner ({@link Data#ox} etc.),
  * which the renderer uses as a camera-relative anchor - float vertex data never carries
  * absolute world magnitude, so lines do not jitter far from the origin.</p>
  *
@@ -31,10 +31,19 @@ import java.util.List;
  */
 public final class MergedOutline {
     /** Line geometry in group-local space: 6 floats per edge (x1,y1,z1,x2,y2,z2), relative
-     *  to the anchor (ox, oy, oz); cx/cy/cz is the centroid in the same local space. */
-    public record Data(float[] core, double ox, double oy, double oz, float cx, float cy, float cz) { }
+     *  to the anchor (ox, oy, oz). */
+    public static final class Data {
+        final float[] core;
+        final double ox, oy, oz;
+        Data(float[] core, double x, double y, double z) {
+            this.core = core;
+            ox = x;
+            oy = y;
+            oz = z;
+        }
+    }
 
-    private static final Data EMPTY = new Data(new float[0], 0, 0, 0, 0, 0, 0);
+    private static final Data EMPTY = new Data(new float[0], 0, 0, 0);
 
     /** Relative coordinate field width; a chain spans at most a few hundred blocks, so
      *  20 bits per axis plus 2 bits for the edge axis always fits in a long. */
@@ -43,7 +52,7 @@ public final class MergedOutline {
     private static final int COORD_SHIFT_2 = COORD_BITS * 2;
     private static final long COORD_MASK = OutlineRuns.MASK;
 
-    private static List<BlockPos> source = List.of();
+    private static List<BlockPos> source = java.util.Collections.emptyList();
     private static Data data = EMPTY;
     // Scratch buffers reused across rebuilds; compute() only ever runs on the render thread.
     private static long[] candidateScratch = new long[0];
@@ -72,7 +81,7 @@ public final class MergedOutline {
 
     /** Clears the cache; safe to call when the preview is hidden. */
     public static void reset() {
-        source = List.of();
+        source = java.util.Collections.emptyList();
         data = EMPTY;
     }
 
@@ -82,7 +91,6 @@ public final class MergedOutline {
 
         int minX = Integer.MAX_VALUE, minY = Integer.MAX_VALUE, minZ = Integer.MAX_VALUE;
         int maxX = Integer.MIN_VALUE, maxY = Integer.MIN_VALUE, maxZ = Integer.MIN_VALUE;
-        long sumX = 0, sumY = 0, sumZ = 0;
         for (BlockPos p : positions) {
             int x = p.getX(), y = p.getY(), z = p.getZ();
             if (x < minX) minX = x;
@@ -91,9 +99,6 @@ public final class MergedOutline {
             if (x > maxX) maxX = x;
             if (y > maxY) maxY = y;
             if (z > maxZ) maxZ = z;
-            sumX += x;
-            sumY += y;
-            sumZ += z;
         }
         // Group-local bounding box (grid corners extend one past the outer blocks).
         if (maxX - minX + 1 > COORD_MASK || maxY - minY + 1 > COORD_MASK || maxZ - minZ + 1 > COORD_MASK) {
@@ -117,10 +122,7 @@ public final class MergedOutline {
         }
         float[] core = OutlineRuns.collect(candidates, m, edge -> isCrease(edge, cells));
         if (core.length == 0) return EMPTY;
-        return new Data(core, minX, minY, minZ,
-                (float) ((double) sumX / n - minX + 0.5),
-                (float) ((double) sumY / n - minY + 0.5),
-                (float) ((double) sumZ / n - minZ + 0.5));
+        return new Data(core, minX, minY, minZ);
     }
 
     /**
