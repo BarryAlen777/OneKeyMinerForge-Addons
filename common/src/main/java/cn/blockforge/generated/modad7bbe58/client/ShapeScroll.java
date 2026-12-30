@@ -18,7 +18,7 @@ public final class ShapeScroll {
         if (access == null) return false;
         Component selected = access.cycle(delta > 0 ? 1 : -1);
         if (selected != null) {
-            mc.player.displayClientMessage(Component.translatable("msg.onekeyminer_addons.shape_selected", selected), true);
+            mc.player.sendOverlayMessage(Component.translatable("msg.onekeyminer_addons.shape_selected", selected));
         }
         return selected != null;
     }
