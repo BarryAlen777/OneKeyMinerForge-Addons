@@ -28,16 +28,34 @@ tasks.named('build') { dependsOn collectJars }
 subprojects { platform ->
     if (name == 'common') return
     apply plugin: 'java'
+    if (name == 'fabric') repositories {
+        exclusiveContent {
+            forRepository {
+                ivy {
+                    url = 'https://maven.fabricmc.net/'
+                    patternLayout {
+                        artifact '[organisation]/[module]/0.0.0/[module]-0.0.0(-[classifier]).[ext]'
+                        m2compatible = true
+                    }
+                    metadataSources { artifact() }
+                }
+            }
+            filter { includeModule 'net.fabricmc', 'intermediary' }
+        }
+    }
     version = modVersion
     java.toolchain.languageVersion = JavaLanguageVersion.of(javaVersion as int)
     sourceSets.main {
         java.srcDir rootProject.file('common/src/main/java')
         if (platform.name != 'fabric') java.srcDir rootProject.file('common/undo/src/main/java')
+        if (platform.name != 'neoforge') {
+            java.srcDir rootProject.file('common/visual/src/main/java')
+        }
         resources.srcDir rootProject.file('common/src/main/resources')
     }
     tasks.named('jar') { from rootProject.file('LICENSE') }
     tasks.named('check') { dependsOn ':common:runRegressionTests', 'runGameTestServer' }
-    def artifactTask = 'jar'
+    def artifactTask = name == 'neoforge' ? 'jar' : 'remapJar'
     collectJars.configure {
         dependsOn platform.tasks.named('build')
         from platform.tasks.named(artifactTask).flatMap { it.archiveFile }
@@ -46,7 +64,7 @@ subprojects { platform ->
 
     base.archivesName = "OneKeyMiner-Addons-${platform.name}-${mcVersion}"
     def props = [mod_id: mod_id, mod_name: '一键连锁附加', mod_license: 'MIT',
-                 mod_version: version,
+                 mod_version: version.toString().replaceFirst(/-r[0-9]+$/, ''),
                  minecraft_version: mcVersion, minecraft_version_range: "[${mcVersion}]",
                  loader_version_range: '[1,)']
     processResources {
@@ -72,7 +90,9 @@ subprojects { platform ->
         doLast {
             if (!report.isFile()) throw new GradleException("Missing GameTest report: ${report}")
             def cases = new groovy.xml.XmlSlurper().parse(report).depthFirst().findAll { it.name() == 'testcase' }
-            def names = cases.collect { it.@name.text().toLowerCase(Locale.ROOT).tokenize(':.').last() }
+            def prefix = platform.name == 'fabric' ? 'okma_tests:fabric_preview_tests_' : 'okma_tests:'
+            def names = cases.collect { it.@name.text() }.findAll { it.startsWith(prefix) }
+                    .collect { it.substring(prefix.length()) }
             def missing = ['connected', 'diagonal', 'limits', 'interaction'] - names
             if (missing || cases.any { it.failure.size() || it.error.size() || it.skipped.size() })
                 throw new GradleException("GameTest verification failed. Missing: ${missing}. See ${report}")
