@@ -5,7 +5,6 @@ allprojects {
     tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
 }
 
-def neoTargets = ['1.21.1': ['21.1.244', '2.0.0-r42'], '1.21.11': ['21.11.45', '2.0.1-r44']]
 def collectJars = tasks.register('collectJars', Sync) {
     into layout.buildDirectory.dir('libs')
     doLast {
@@ -29,22 +28,10 @@ tasks.named('build') { dependsOn collectJars }
 subprojects { platform ->
     if (name == 'common') return
     apply plugin: 'java'
-    if (name == 'neoforge') {
-        if (!neoTargets.containsKey(neo_mc)) throw new GradleException("Unsupported NeoForge target: ${neo_mc}")
-        ext.mcVersion = neo_mc
-        ext.neoVersion = neoTargets[neo_mc][0]
-        version = neoTargets[neo_mc][1]
-    } else {
-        ext.mcVersion = '1.20.1'
-        version = '2.0.0-r39'
-    }
-    java.toolchain.languageVersion = JavaLanguageVersion.of(name == 'neoforge' ? 21 : 17)
+    version = modVersion
+    java.toolchain.languageVersion = JavaLanguageVersion.of(javaVersion as int)
     sourceSets.main {
         java.srcDir rootProject.file('common/src/main/java')
-        if (platform.name != 'neoforge') {
-            java.srcDir rootProject.file('common/1.20.1/src/main/java')
-            resources.srcDir rootProject.file('common/1.20.1/src/main/resources')
-        }
         if (platform.name != 'fabric') java.srcDir rootProject.file('common/undo/src/main/java')
         resources.srcDir rootProject.file('common/src/main/resources')
     }
@@ -60,7 +47,7 @@ subprojects { platform ->
 
     base.archivesName = "OneKeyMiner-Addons-${platform.name}-${mcVersion}"
     def props = [mod_id: mod_id, mod_name: '一键连锁附加', mod_license: 'MIT',
-                 mod_version: mcVersion == '1.21.11' ? version : version.toString().replaceFirst(/-r[0-9]+$/, ''),
+                 mod_version: version.toString().replaceFirst(/-r[0-9]+$/, ''),
                  minecraft_version: mcVersion, minecraft_version_range: "[${mcVersion}]",
                  loader_version_range: '[1,)']
     processResources {
